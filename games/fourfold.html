@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<!--
+  Fourfold - original author: Mohammed Saud (rottencandy)
+  Source: https://github.com/rottencandy/js13k2020
+  License: MIT
+  Bundled from source with esbuild for PlayBox.
+
+MIT License
+
+Copyright (c) 2020 Mohammed Saud<md.saud020@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fourfold</title><style>html{height:100%;}
+body{
+ font:100 2.5rem Trebuchet,sans-serif;
+ background:radial-gradient(#89a,#454);
+ margin:0;
+ color:#333;
+ overflow-x:hidden;
+}
+p{font-size:1.5rem;font-weight:150}
+.centered{
+ position:absolute;
+ left:0;
+ right:0;
+ margin:auto;
+}
+#app{
+ position:absolute;
+}
+#hud{
+ position:absolute;
+ visibility:hidden;
+}
+#hudmenu{
+ display:flex;
+}
+#ui{
+ display:flex;
+ height:100vh;
+ flex-direction:column;
+ background:inherit;
+}
+#mainmenu,#pausemenu{
+ display:flex;
+ max-width:10em;
+ top:10vh;
+ flex-direction:column;
+}
+#title{
+ margin:3.5rem auto;
+ transform:scaleY(1.3);
+}
+#subtitle{
+ margin:3.5rem auto;
+ transform:scaleY(1.1);
+}
+#text{
+ color:#ccc;
+ background:#222;
+ margin:2rem auto;
+}
+input{
+ font:inherit;
+ width:100%;
+ background:#ccc;
+ padding:0;
+ border:0;
+ border-bottom:2px solid #222;
+}
+.wrong{
+ border:3px solid red;
+}
+#button,#backbutton,#pausebutton,#dropitem{
+ font-size:2rem;
+ background:#ccc;
+ cursor:pointer;
+ margin:1rem auto;
+ padding:10px;
+ transition:0.3s;
+ border:0;
+}
+#button:hover,#level:hover,#backbutton:hover,#pausebutton:hover{
+ background:#333;
+ color:#6fc;
+ transform:scale(1.1);
+}
+#button:active,#level:active,#backbutton:active{
+ color:#ecf;
+ transform:scale(0.9);
+}
+#backbutton{
+ padding:0 20px;
+ margin-left:0;
+}
+#pausebutton{
+ width:50px;
+ text-align:center;
+}
+#levelsgrid{
+ max-width:13em;
+ display:grid;
+ grid-gap:10px;
+ grid-template-columns:repeat(4,1fr);
+}
+#dropdown{
+ position:absolute;
+ visibility:hidden;
+ background:#ccc;
+ z-index:2;
+}
+#dropitem{
+ background:#ccc;
+ color:#222;
+ transition:0s;
+}
+#dropitem:hover{background:#aaa}
+#level{
+ cursor:pointer;
+ text-align:center;
+ padding:50px;
+ align-self:center;
+ transition:0.3s;
+}
+.active{background:#ccc}
+.completed{background:#acd}
+.blocked{background:#999}
+#controls{
+ position:fixed;
+ display:grid;
+ bottom:0;
+ left:50%;
+ transform:translateX(-50%);
+ grid-template-columns:1fr 1fr;
+}
+#b0,#b1,#b2,#b3{
+ width:0;
+ height:0;
+ margin:5px;
+ border:30px solid #333;
+ border-radius:9px;
+ cursor:pointer;
+}
+#b0:active,#b1:active,#b2:active,#b3:active{transform:scale(0.9)}
+
+#b0,#b1{border-bottom:30px solid #aaa}
+#b2,#b3{border-top   :30px solid #aaa}
+#b0,#b2{border-right :30px solid #aaa}
+#b1,#b3{border-left  :30px solid #aaa}
+.b4{position:absolute;left:10rem;}
+
+@media(max-width:540px){
+ #levelsgrid{grid-template-columns:repeat(2,1fr)}
+ body{font:100 2rem Trebuchet,sans-serif}
+ #subtitle{margin:3rem auto}
+ #button,#backbutton,#pausebutton{font-size:1.5rem}
+}
+
+.fadein{animation:0.7s ease fadein}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.fadeout{animation:0.9s ease fadeout}
+@keyframes fadeout{to{opacity:0}}
+.zoomin{animation:1s ease zoomin}
+@keyframes zoomin{to{transform:scale(3);opacity:0}}
+</style></head>
+<body><canvas id="app" class="centered"></canvas><div id="hud" class="centered"></div><div id="ui" class="centered"></div><script>(()=>{var Oe=e=>e*Math.PI/180;var h=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),Ut=(e,t,r,o,l,a)=>new Float32Array([2/(t-e),0,0,0,0,2/(o-r),0,0,0,0,2/(l-a),0,(e+t)/(e-t),(r+o)/(r-o),(l+a)/(l-a),1]);var mt=(e,t)=>{let r,o,l,a,s;for(r=0;r<4;r++)o=e[r],l=e[r+4],a=e[r+8],s=e[r+12],e[r]=o*t[0]+l*t[1]+a*t[2]+s*t[3],e[r+4]=o*t[4]+l*t[5]+a*t[6]+s*t[7],e[r+8]=o*t[8]+l*t[9]+a*t[10]+s*t[11],e[r+12]=o*t[12]+l*t[13]+a*t[14]+s*t[15];return e},E=(e,t)=>{let r=t.x||0,o=t.y||0,l=t.z||0,a=t.sx||1,s=t.sy||1,m=t.sz||1,c=t.rx,d=t.ry,b=t.rz;return(r||o||l)&&(e[12]+=e[0]*r+e[4]*o+e[8]*l,e[13]+=e[1]*r+e[5]*o+e[9]*l,e[14]+=e[2]*r+e[6]*o+e[10]*l,e[15]+=e[3]*r+e[7]*o+e[11]*l),c&&mt(e,new Float32Array([1,0,0,0,0,Math.cos(c),Math.sin(c),0,0,-Math.sin(c),Math.cos(c),0,0,0,0,1])),d&&mt(e,new Float32Array([Math.cos(d),0,-Math.sin(d),0,0,1,0,0,Math.sin(d),0,Math.cos(d),0,0,0,0,1])),b&&mt(e,new Float32Array([Math.cos(b),Math.sin(b),0,0,-Math.sin(b),Math.cos(b),0,0,0,0,1,0,0,0,0,1])),a!==1&&(e[0]*=a,e[1]*=a,e[2]*=a,e[3]*=a),s!==1&&(e[4]*=s,e[5]*=s,e[6]*=s,e[7]*=s),m!==1&&(e[8]*=m,e[9]*=m,e[10]*=m,e[11]*=m),e};var W=h(),Ee=(e,t)=>{W=h(),W=Ut(0,e,t,0,2e3,-2e3)},He=(e,t)=>{E(W,{x:e,y:t})};var n={up:!1,right:!1,down:!1,left:!1,esc:!1,space:!1,mouse:{down:!1,x:0,y:0}},ct={left:37,right:39,up:38,down:40,space:32};onkeydown=e=>{let t=e.keyCode,r=()=>e.preventDefault&&e.preventDefault();(t==38||t==90||t==87)&&(n.up=!0,r()),(t==39||t==68)&&(n.right=!0,r()),(t==40||t==83)&&(n.down=!0,r()),(t==37||t==65||t==81)&&(n.left=!0,r()),t==27&&(n.esc=!0,r()),t==32&&(n.space=!0,r())};onkeyup=e=>{let t=e.keyCode;(t==38||t==90||t==87)&&(n.up=!1),(t==39||t==68)&&(n.right=!1),(t==40||t==83)&&(n.down=!1),(t==37||t==65||t==81)&&(n.left=!1),t==27&&(n.esc=!1),t==32&&(n.space=!1)};var dt=document.getElementById("app"),ft=0,pt=0;dt.onpointerdown=e=>{n.mouse.down=!0,ft=e.offsetX,pt=e.offsetY};dt.onpointerup=()=>{n.mouse.down=!1,n.mouse.x=n.mouse.y=0};dt.onpointermove=e=>{n.mouse.x=n.mouse.y=0,n.mouse.down&&(n.mouse.x=e.offsetX-ft,n.mouse.y=e.offsetY-pt,ft=e.offsetX,pt=e.offsetY)};var F=(e,t,r)=>{let o=e.createShader(e.VERTEX_SHADER);e.shaderSource(o,t),e.compileShader(o);let l=e.createShader(e.FRAGMENT_SHADER);e.shaderSource(l,r),e.compileShader(l);let a=e.createProgram();return e.attachShader(a,o),e.attachShader(a,l),e.linkProgram(a),{program:a,use:()=>e.useProgram(a),attribs:{vertex:e.getAttribLocation(a,"aVertexPosition"),normal:e.getAttribLocation(a,"aNormal")},uniforms:{modelMatrix:e.getUniformLocation(a,"uModelViewMatrix"),parentTransform:e.getUniformLocation(a,"uParentTransform"),projectionMatrix:e.getUniformLocation(a,"uProjectionMatrix"),lightDir:e.getUniformLocation(a,"uLightDir"),jump:e.getUniformLocation(a,"uJump"),color:e.getUniformLocation(a,"uColor"),color2:e.getUniformLocation(a,"uColor2"),backdrop:e.getUniformLocation(a,"uBackdrop"),time:e.getUniformLocation(a,"uTime"),aspect:e.getUniformLocation(a,"uAspect")}}},O=(e,t,r)=>{let o=e.createBuffer();return e.bindBuffer(t,o),e.bufferData(t,new Float32Array(r),e.STATIC_DRAW),{bind:(l,a)=>{e.bindBuffer(t,o),e.vertexAttribPointer(a,l,e.FLOAT,!1,0,0),e.enableVertexAttribArray(a)}}};var Ye=(e,t)=>[e,0,0,0,0,0,0,e,0,e,0,0,0,e,0,e,e,0,e,e,0,0,e,0,0,e,t,e,e,0,0,e,t,e,e,t,0,e,0,0,0,0,0,0,t,0,e,0,0,0,t,0,e,t],je=()=>[0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0];var Ge=[-.5,.8,-1],Vt={x:[.061,.581,.821],b:[.939,.131,.125],c:[.502,.847,.412],d:[.91,.82,.14]},Ot=[.44,.525,.627];var xt=[.583,.644,.752],ze=e=>{xt=e};var I=10,T=50,Or=900,Te=1e3,H,Hr=`attribute vec4 aVertexPosition;
+attribute vec3 aNormal;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+varying vec3 vNormal;
+varying float vDepth;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+  vNormal = aNormal;
+  vDepth = aVertexPosition.z/900.;
+}`,Yr=`precision mediump float;
+uniform vec3 uLightDir;
+uniform vec3 uColor;
+uniform vec3 uBackdrop;
+
+varying vec3 vNormal;
+varying float vDepth;
+
+void main() {
+  float light = dot(normalize(vNormal), uLightDir);
+  gl_FragColor = mix(vec4(uColor,1.), vec4(uBackdrop, 1.), vDepth);
+  gl_FragColor.xyz *= light;
+}`,Ht=e=>{H=F(e,Hr,Yr),vertexBuffer=O(e,e.ARRAY_BUFFER,Ye(T,Or)),normalBuffer=O(e,e.ARRAY_BUFFER,je())},_=(e,t,r,o=!1)=>{switch(r){case"a":return{type:r,zpos:Te,modelView:h()};case"x":case"a":case"b":case"c":return{type:r,zpos:Te,modelView:E(h(),{x:e*T+I*e,y:t*T+I*t,z:o?0:Te})};case"d":return{type:r,steps:1,oSteps:1,zpos:Te,modelView:E(h(),{x:e*T+I*e,y:t*T+I*t,z:o?0:Te})};default:return null}},Yt=()=>u.hasCoil?["x","a","b","c","d"]:["x","a","b","c"],jt=(e,t)=>{if(!(!e||e.zpos===0))switch(e.type){case"x":case"a":case"b":case"c":case"d":let r=e.zpos<0?-e.zpos:-7-(t+1);E(e.modelView,{z:r}),e.zpos+=r}},Gt=e=>{if(!e)return 2;switch(e.type){case"c":return 1;case"a":return 2;case"d":if(e.steps)e.steps--;else if(e.zpos>0)return 2;default:return 0}},Xt=(e,t)=>{e&&e.type==="d"&&!t&&!e.steps&&(e.zpos+=20,E(e.modelView,{z:20}),e.zpos>=Te&&(e.type="a"))},Wt=e=>{e&&e.oSteps&&(e.type="d",e.steps=e.oSteps,E(e.modelView,{z:-e.zpos}),e.zpos=0)},Xe=(e,t)=>{H.use(),vertexBuffer.bind(3,H.attribs.vertex),normalBuffer.bind(3,H.attribs.normal),e.uniformMatrix4fv(H.uniforms.parentTransform,!1,t),e.uniformMatrix4fv(H.uniforms.projectionMatrix,!1,W),e.uniform3fv(H.uniforms.lightDir,Ge),e.uniform3fv(H.uniforms.backdrop,xt)},We=(e,t)=>{!t||t.type==="a"||(e.uniform3fv(H.uniforms.color,Vt[t.type]),e.uniformMatrix4fv(H.uniforms.modelMatrix,!1,t.modelView),e.drawArrays(e.TRIANGLES,0,18))};var qe=(...e)=>{let t=vt.createBufferSource(),r=vt.createBuffer(e.length,e[0].length,L);return e.map((o,l)=>r.getChannelData(l).set(o)),t.buffer=r,t.connect(vt.destination),t.start(),t},bt=(e=1,t=.05,r=220,o=0,l=0,a=.1,s=0,m=1,c=0,d=0,b=0,te=0,G=0,ue=0,Ce=0,ve=0,g=0,re=1,oe=0,Le=0)=>{let C=2*Math.PI,Pe=c*=500*C/L**2,Ae=(0<Ce?1:-1)*C/4,be=r*=(1+2*t*Math.random()-t)*C/L,me=[],k=0,Ne=0,v=0,X=1,ut=0,Vr=0,ae=0,De,he;for(o=99+L*o,oe*=L,l*=L,a*=L,g*=L,d*=500*C/L**3,Ce*=C/L,b*=C/L,te*=L,G=L*G|0,he=o+oe+l+a+g|0;v<he;me[v++]=ae)++Vr%(100*ve|0)||(ae=s?1<s?2<s?3<s?Math.sin((k%C)**3):Math.max(Math.min(Math.tan(k),1),-1):1-(2*k/C%2+2)%2:1-4*Math.abs(Math.round(k/C)-k/C):Math.sin(k),ae=(G?1-Le+Le*Math.sin(2*Math.PI*v/G):1)*(0<ae?1:-1)*Math.abs(ae)**m*e*Gr*(v<o?v/o:v<o+oe?1-(v-o)/oe*(1-re):v<o+oe+l?re:v<he-g?(he-v-g)/a*re:0),ae=g?ae/2+(g>v?0:(v<he-g?1:(he-v)/g)*me[v-g|0]/2):ae),De=(r+=c+=d)*Math.sin(Ne*Ce-Ae),k+=De-De*ue*(1-1e9*(Math.sin(v)+1)%2),Ne+=De-De*ue*(1-1e9*(Math.sin(v)**2+1)%2),X&&++X>te&&(r+=b,be+=b,X=0),!G||++ut%G||(r=be,c=Pe,X=X||1);return me},Gr=.3,L=44100,vt=new(top.AudioContext||webkitAudioContext);var Y=(e,t,r,o=125)=>{let l,a,s,m,c,d,b,te,G,ue,Ce,ve,g,re,oe,Le=0,C=[],Pe=[],Ae=[],be=0,me=0,k=1,Ne={},v=L/o*60>>2;for(;k;be++)C=[k=te=Ce=g=0],r.map((X,ut)=>{for(b=t[X][be]||[0,0,0],k|=!!t[X][be],oe=g+(t[X][0].length-2-!te)*v,re=ut==r.length-1,a=2,m=g;a<b.length+re;te=++a){for(c=b[a],G=a==b.length+re-1&&re||ue!=(b[0]||0)|c|0,s=0;s<v&&te;s++>v-99&&G?ve+=(ve<1)/99:0)d=(1-ve)*C[Le++]/2||0,Pe[m]=(Pe[m]||0)-d*me+d,Ae[m]=(Ae[m++]||0)+d*me+d;c&&(ve=c%1,me=b[1]||0,(c|=0)&&(C=Ne[[ue=b[Le=0]||0,c]]=Ne[[ue,c]]||(l=[...e[ue]],l[2]*=2**((c-12)/12),c>0?bt(...l):[])))}g=oe});return[Pe,Ae]};var Xr=bt(void 0,0,void 0,.05,void 0,.5),q=[.5,0,190,,.08,.5,3],Wr=[[Y([q],[[[,,5,,,,,]]],[0]),Y([q],[[[,,6,,,,,]]],[0]),Y([q],[[[,,8,,,,,]]],[0]),Y([q],[[[,,17,,,,,]]],[0])],[Y([q],[[[,,3,,,,,]]],[0]),Y([q],[[[,,5,,,,,]]],[0]),Y([q],[[[,,6,,,,,]]],[0]),Y([q],[[[,,15,,,,,]]],[0])]],ht=0,qr=Y([q],[[[,,2,3,7,20,,,,,]]],[0]),qt=()=>{qe(Xr)},Kt=e=>{qe(...Wr[ht][e]),e===3&&(ht=+!ht)},Jt=()=>{qe(...qr)};var Kr=`attribute vec4 aVertexPosition;
+attribute vec3 aNormal;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+varying vec3 vNormal;
+varying float vHeight;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+  vNormal = aNormal;
+  vHeight = (1.-aVertexPosition.z/40.0);
+}`,Jr=`precision mediump float;
+uniform vec3 uLightDir;
+uniform vec3 uColor;
+uniform float uJump;
+
+varying vec3 vNormal;
+varying float vHeight;
+
+void main() {
+  float light = dot(normalize(vNormal), uLightDir);
+  float glow = step(vHeight, uJump);
+  gl_FragColor = mix(vec4(0.5, 0.5, 0.5, 1.0), vec4(0.9,1.,0.9,1.), glow);
+  gl_FragColor.xyz *= light;
+}`,Qt,Et=10,Zt=40,ie=.09,M=[0,0],P=[0,0],pe=0,Me=0,Be=h(),K=0,J=0,ce=0,$t=e=>{program=F(e,Kr,Jr),Qt=O(e,e.ARRAY_BUFFER,Ye(Et,Zt)),normalBuffer=O(e,e.ARRAY_BUFFER,je())},Tt=e=>{switch(ce){case 0:E(Be,{z:-1}),pe--,pe<=-Zt&&(ce=4,pe=0);break;case 1:if(n.up||n.down||n.left||n.right){let o=1;Kt(Me),Me++>2&&(o=2,Me=0),ce=2,n.up?M[1]-=o:n.down?M[1]+=o:n.left?M[0]-=o:n.right&&(M[0]+=o)}break;case 2:let t=0,r=0;P[0]!==M[0]?(P[0]<M[0]?(P[0]+=ie,t+=ie):(P[0]-=ie,t-=ie),Math.abs(P[0]-M[0])<.05&&(P[0]=M[0])):P[1]!==M[1]?(P[1]<M[1]?(P[1]+=ie,r+=ie):(P[1]-=ie,r-=ie),Math.abs(P[1]-M[1])<.05&&(P[1]=M[1])):(K=M[0],J=M[1],ce=4),E(Be,{x:t*(T+I),y:r*(T+I)});break;case 3:if(E(Be,{z:pe++}),pe>50)return pe=0,1;break;case 4:n.up||n.down||n.left||n.right||(ce=1)}},Ke=()=>(ce=3,Me=0),er=(e,t)=>{program.use(),Qt.bind(3,program.attribs.vertex),normalBuffer.bind(3,program.attribs.normal),e.uniformMatrix4fv(program.uniforms.parentTransform,!1,t),e.uniformMatrix4fv(program.uniforms.projectionMatrix,!1,W),e.uniform3fv(program.uniforms.lightDir,Ge),e.uniform3fv(program.uniforms.color,Ot),e.uniform1f(program.uniforms.jump,Me/3)},tr=e=>{e.uniformMatrix4fv(program.uniforms.modelMatrix,!1,Be),e.drawArrays(e.TRIANGLES,0,18)},Je=(e,t)=>{K=M[0]=P[0]=e,J=M[1]=P[1]=t,ce=pe=Me=0,Be=E(h(),{x:K*T+I*K+T/2-Et/2,y:J*T+I*J+T/2-Et/2,z:0})};var A,Mt=h(),de=0,yt=!1,ye=[0,0],wt,St,le=[],rr=(e,t,r)=>{wt=t,St=r,Ht(e),$t(e)},or=e=>{switch(de){case 0:return le.forEach((t,r)=>{jt(t,r)}),le[0].zpos===0&&(de=1,Je(ye[0],ye[1])),1;case 1:if(Tt(e),K<0||J<0||K>=A||J>=A)Ke(),de=2;else{let t=Gt(le[K+A*J]);t===2&&(Ke(),de=2),t===1&&(Ke(),de=2,yt=!0)}return le.forEach((t,r)=>Xt(t,r===K+A*J)),1;case 2:return Tt()&&(Je(ye[0],ye[1]),le.forEach(t=>Wt(t)),de=1,yt)?0:1}},ar=e=>{Xe(e,Mt),le.forEach(t=>We(e,t)),er(e,Mt),tr(e)},ir=e=>{if(Ee(wt,St),Je(-10,-10),[A,tiles]=e.split(":"),A=Number(A),de=0,yt=!1,!e||!A||A<0)return 0;Mt=E(h(),{x:wt/3,y:St*2/3,rx:-Oe(30),rz:-.5}),(parsedTiles=[]).length=A*A,parsedTiles.fill("a");for(let t=0,r=0;t<tiles.length;t++){let o=tiles.charAt(t);if(Number(o)){let l=Number(o);parsedTiles.fill(tiles.charAt(++t),r,r+l),r+=l}else parsedTiles[r++]=o}(le=[]).length=0;for(let t=0;t<A;t++)for(let r=0;r<A;r++){let o=parsedTiles[r+t*A];o==="x"&&(ye[0]=r,ye[1]=t),le.push(_(r,t,o))}return 1};var lr,gt,nr,sr,ur,Q,Qe=`attribute vec2 aVertexPosition;
+uniform float uAspect;
+varying vec2 vST;
+
+void main() {
+  gl_Position = vec4(aVertexPosition.xy, .9, 1.);
+  vST = (aVertexPosition+1.)/2.;
+  vST.x = vST.x * uAspect;
+}`,Ze=`precision mediump float;
+varying vec2 vST;
+uniform float uTime;`,Ct=`
+float hash(vec2 co){
+    return fract(sin(dot(co.xy ,vec2(12.9898,78.233))) * 43758.5453);
+}
+float newrand(vec2 p, float num) {
+  return fract(hash(p) * num);
+}`,$r=`
+float circle(vec2 p, float r) {
+  return distance(vST,p)-r;
+}`,Lt=`
+  mat2 scale(vec2 _s) {
+  return mat2(_s.x,0.,0.,_s.y);
+}`,Pt=`
+  mat2 rot(float r) {
+  return mat2(cos(r), -sin(r), sin(r), cos(r));
+}`,eo=Ze+$r+Ct+`
+void main() {
+  vec3 col = vec3(.58,.64,.75);
+  float light = 1.-circle(vec2(.8,.9),.1);
+  float mnt1 = step(vST.y, abs( sin(vST.x * 8. + uTime) ) / 6. + .3) / 3.;
+  float mnt2 = step(vST.y, abs( cos(vST.x * 6. - uTime) ) / 4. + .1) / 2.;
+  vec3 back = mix(vec3(light+max(mnt1,mnt2)), col, .7);
+  gl_FragColor = vec4(vec3(back), 1.0);
+}`,to=Ze+Ct+Lt+Pt+`
+float star(vec2 p, float r) {
+  return smoothstep(.01, 1., r/length(p));
+}
+vec3 layer(vec2 u) {
+  vec2 grid = fract(u) - .5;
+  vec2 id = floor(u) / 8.;
+  float size = newrand(id, 1.)/40.; 
+  float stars = star(grid + vec2((newrand(id, 10.)-.5)/2., (newrand(id, 20.)-.5)/2.), size);
+  vec3 col = sin(vec3(newrand(id, 35.),newrand(id, 66.),newrand(id,93.))*2.+uTime) / 2. + .5;
+  col *= vec3(.8,.7,.9);
+  col += .5;
+  return stars * col;
+}
+void main() {
+  vec3 col = vec3(0.);
+  for(float i=0.; i<1.; i+=.2) {
+    float depth = fract(uTime/16. + i);
+    float scale = mix(20., .5, depth);
+    col += layer(vST * rot(uTime/8.) * scale + i*32.) * depth;
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`,ro=Ze+Lt+Pt+`
+void main() {
+  vec3 col = vec3(0.8, .06, .9);
+  vec3 sun = vec3(.3, .13, .2);
+  vec2 st = vST * scale(vec2(vST.y + .5, -vST.y*2.)) - vec2(-uTime/8., uTime/8.);
+  st += vec2(.5,.0);
+  st *= rot(.01);
+  vec2 lines = step(vec2(.05), fract(st*16.));
+  float grid = 1.-(lines.x*lines.y);
+  float faded = min(grid, 0.6-vST.y);
+  float light = .2/length(vST - vec2(.95));
+  vec3 final = mix(vec3(faded), col, .3);
+  final = mix(final, sun, mix(vec3(light), vec3(1.,0.,0.),vST.y));
+  gl_FragColor = vec4(final, 1.0);
+}`,oo=Ze+Ct+Lt+Pt+`
+void main() {
+  float y = vST.y * 8.;
+  float x = vST.x * 8. + uTime;
+  float curve = y + vST.x - sin(x)/2. + sin(uTime);
+  float lines = step(.01, fract(curve));
+  vec2 id = vec2(floor(curve));
+  vec3 col = vec3(newrand(id, 83.), newrand(id, 23.), newrand(id, 65.));
+  col = mix(col, vec3(curve, .9-vST.x, vST.y), .4);
+  gl_FragColor = vec4(vec3(lines-col), 1.0);
+}`,mr=e=>{gt=F(e,Qe,eo),nr=F(e,Qe,to),sr=F(e,Qe,ro),ur=F(e,Qe,oo),Q=gt,lr=O(e,e.ARRAY_BUFFER,[-1,1,-1,-1,1,1,1,-1])},fr=e=>{switch(e){case 0:ze([.58,.64,.75]),Q=gt;break;case 1:ze([0,0,0]),Q=nr;break;case 2:ze([1,.16,1]),Q=sr;break;case 3:ze([1,1,1]),Q=ur;break}},$e=(e,t)=>{Q.use(),lr.bind(2,Q.attribs.vertex),e.uniform1f(Q.uniforms.time,t/1e4),e.uniform1f(Q.uniforms.aspect,1280/720),e.drawArrays(e.TRIANGLE_STRIP,0,4)};var At=!1,cr=(e,t,r)=>{mr(e),rr(e,t,r)},et=ir,dr=()=>At=!0,xr=()=>n.esc||At?(At=!1,2):(n.mouse.down&&(He(n.mouse.x,n.mouse.y),n.mouse.x=n.mouse.y=0),or()),vr=(e,t)=>{$e(e,t),ar(e)};var D=0,z=0,Nt=h(),tt=0,ne=.1,N=[0,0],y=[0,0],we,br,hr=()=>{tt=0,Nt=h(),platforms=[],D=0,z=0,N=[0,0],y=[0,0]},Ie=(e,t)=>{D=e,z=t,N=[e,t],y=[e,t]},io=`attribute vec4 aVertexPosition;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+}`,lo=`precision mediump float;
+void main() {
+  gl_FragColor = vec4(1.,1.,1.,1.);
+}`,Er=e=>{we=F(e,io,lo),br=O(e,e.ARRAY_BUFFER,[0,0,T,0,T,T,0,T])},Tr=()=>{switch(tt){case 0:(n.up||n.down||n.left||n.right)&&(tt=1,n.up?y[1]--:n.down?y[1]++:n.left?y[0]--:n.right&&y[0]++);break;case 1:let e=0,t=0;N[0]!==y[0]?(N[0]<y[0]?(N[0]+=ne,e+=ne):(N[0]-=ne,e-=ne),Math.abs(N[0]-y[0])<.01&&(N[0]=y[0])):N[1]!==y[1]?(N[1]<y[1]?(N[1]+=ne,t+=ne):(N[1]-=ne,t-=ne),Math.abs(N[1]-y[1])<.01&&(N[1]=y[1])):(D=y[0],z=y[1],tt=0),E(Nt,{x:e*(T+I),y:t*(T+I)})}},Mr=(e,t)=>{we.use(),br.bind(2,we.attribs.vertex),e.uniformMatrix4fv(we.uniforms.parentTransform,!1,t),e.uniformMatrix4fv(we.uniforms.projectionMatrix,!1,W),e.uniformMatrix4fv(we.uniforms.modelMatrix,!1,Nt),e.drawArrays(e.LINE_LOOP,0,4)};var x=1,ot=0,zt=h(),w=[],U=[],Bt,It,Rt=!1,Z=1,$=1,at=()=>{ot=0,Ee(Bt,It),zt=E(h(),{x:Bt/3,y:It*2/3,rx:-Oe(30),rz:-.5}),Z=$=x=1,hr(),w=[["x"]],U=[[_(0,0,"x",!0)]]},yr=(e,t,r)=>{Bt=t,It=r,Er(e)},kt=()=>Rt=!0,wr=()=>{let e=[];for(let t=0;t<x;t++){let r=w[t],o=r[0],l="",a=0;for(let s=1;s<=x;s++){let m=r[s];m!==o?(l+=a<1?o:a+1+o,o=m,a=0):a===8?(l+=a+1+o,o=m,a=0):a++}e.push(l)}for(rowLength=0;e[rowLength++]===x+"a";)e.shift();for(rowLength=x-1;e[rowLength--]===x+"a";)e.pop();return x+":"+e.reduce((t,r)=>t+r,"")},Sr=()=>{if(n.esc||Rt)return Rt=!1,2;switch(n.mouse.down&&(He(n.mouse.x,n.mouse.y),n.mouse.x=n.mouse.y=0),ot){case 0:if(Tr(),(D<0||z<0||D>=x||z>=x)&&(D<0&&(w.map((e,t)=>{w[t].unshift("a"),U[t].unshift(_(-Z,t+1-$,"a",!0))}),Z++,w.push(rt()),U.push(Dt()),Ie(0,z)),D>=x&&(w.map((e,t)=>{w[t].push("a"),U[t].push(_(x+1-Z,t+1-$,"a",!0))}),w.push(rt()),U.push(Dt()),Ie(x,z)),z<0&&(w.map((e,t)=>{w[t].push("a"),U[t].push(_(x+1-Z,t+1-$,"a",!0))}),w.unshift(rt()),U.unshift(uo()),Ie(D,0),$++),z>=x&&(w.map((e,t)=>{w[t].push("a"),U[t].push(_(x+1-Z,t+1-$,"a",!0))}),w.push(rt()),U.push(Dt()),Ie(D,x)),x++),n.space){let e=w[z][D],t=so(e);w[z][D]=t,U[z][D]=_(D+1-Z,z+1-$,t,!0),ot=1}break;case 1:n.space||(ot=0)}return 3},gr=(e,t)=>{Mr(e,zt),Xe(e,zt),U.forEach(r=>r.forEach(o=>We(e,o))),$e(e,t)},so=e=>{let t=Yt(),r=t.indexOf(e);return r===t.length-1?t[0]:t[r+1]},rt=()=>{let e=[];return e.length=x+1,e.fill("a"),e},uo=()=>{let e=[];for(i=0;i<x+1;i++)e[i]=_(i+1-Z,-$,"a",!0);return e},Dt=()=>{let e=[];for(i=0;i<x+1;i++)e[i]=_(i+1-Z,x+1-$,"a",!0);return e};var u={hasCoil:!1,editedLevel:!1,touchControls:!1,state:0,level:0},Cr=()=>{u.hasCoil||document.monetization&&document.monetization.addEventListener("monetizationstart",function(){u.hasCoil=!0})},p,Lr=()=>p.clear(p.COLOR_BUFFER_BIT|p.DEPTH_BUFFER_BIT),Pr=(e,t,r)=>{p=e.getContext("webgl"),Ee(t,r),cr(p,t,r),yr(p,t,r),p.viewport(0,0,p.drawingBufferWidth,p.drawingBufferHeight),p.clearColor(.1,.1,.1,1),p.clearDepth(1),p.enable(p.DEPTH_TEST),p.enable(p.CULL_FACE),p.enable(p.LEQUAL)},Ar=(e,t)=>(p.viewport(0,0,p.canvas.width,p.canvas.height),u.state=xr(e),Lr(),vr(p,t),u.state===1),Nr=(e,t)=>(p.viewport(0,0,p.canvas.width,p.canvas.height),u.state=Sr(e),Lr(),gr(p,t),u.state===3);var Re=document.getElementById("ui"),xe=document.getElementById("hud"),R="centered fadein",j="centered fadeout",Ft="visible",ke="hidden",_t="",Dr="js13k-20-fourfold",ee=500,se=(e,t,r)=>{let o=document.createElement(e);return o.id=t,o.innerText=r||"",o},S=(e,t)=>se("div",t,e),f=(e,t,r)=>{let o=S(e,t);return o.onclick=l=>{qt(),r(l)},o},B=e=>{Re.style.visibility=Ft,xe.style.visibility=ke,Re.innerHTML=_t,Re.append(e),Cr()},lt=()=>Number(localStorage.getItem(Dr))||0,zr=e=>localStorage.setItem(Dr,e);var Br=["7:5bca6ba6ba6bax5ba","6:x3bab5ab5ab5ab6a5ac","7:5babx4bab5bac","8:cab5a2aba2b2axb6aa2ba2b2a","7:bab3acbab3abbab3abxababab4abab","10:2bab6a3ab6a2bacabx3a4a2b4aa2b7aaba2b5","9:2baxbab2a6ab2ac2a2b4ab5ab2a3a2bab2a","5:3bacb4axb3a2b3a","7:2ac4a2ab4a7aa2b4abx2b3a","6:x3b2a6a2a2bac","6:x2babaa2baba3a2ba3abac","9:3aba4bxbab5a3a2b2aba5acaba","6:abab2aaba2baxb2abaaba2ba6a3ac2a","6:b3dadxb2dadb3dac","6:2acb2adx4aababda4abadbdada","6:dbac2aad4axadb2abdbd2a6adbd3a","10:8aca3adad4a3adada2babx2dad4a3adadabda3adad4a8ac","8:xbdbadacbdbdab2adbdbad2abdbd2aba","7:5aca3adb2ax2dadba2db2d2a","9:2adbdb3a9ab2d2a2d2ax2d2a2dac9a2adbdb3a"];var Ir=(e,t)=>{let r=0,o=function(l){let a=l-r;r=l,a>500&&(a=500),e(a/1e3,l)?requestAnimationFrame(o):t()};requestAnimationFrame(o)};var nt=f("\u2610 TOUCH CONTROLS","button",e=>{u.touchControls?(u.touchControls=!1,e.target.innerText="\u2610 TOUCH CONTROLS"):(u.touchControls=!0,e.target.innerText="\u2611 TOUCH CONTROLS")}),Fe=(e,t,r="")=>{let o=S(r,e);return o.onpointerdown=l=>{onkeydown({keyCode:ct[t]}),l.preventDefault()},o.onpointerup=l=>{onkeyup({keyCode:ct[t]}),l.preventDefault()},o},mo=Fe("b0","up"),fo=Fe("b1","right"),po=Fe("b2","left"),co=Fe("b3","down"),Rr=Fe("button","space","\u2BA4\u2BA7");Rr.className="b4";var xo=e=>{let t=document.createElement("div");return t.id="controls",t.append(mo,fo,po,co),e&&t.append(Rr),t},kr=e=>{xe.style.visibility=Ft,fadeOut=()=>xe.style.visibility=ke;let t=f("II","pausebutton",()=>{fadeOut(),e?kt():dr()}),r=document.createElement("div");if(r.id="hudmenu",r.append(t),e){let o=f("\u2713","pausebutton",()=>{fadeOut(),kt(),u.editedLevel=!0}),l=f("\u21BA","pausebutton",at);r.append(o,l)}xe.innerHTML=_t,xe.append(r),u.touchControls&&xe.append(xo(e))};var Fr=e=>{let t=se("div","pausemenu");t.className=R;let r=()=>t.className=j,o=se("div","dropdown"),l=u.hasCoil?["morning","night","retrowave","abstract"]:["morning","night"];o.append(...l.map((d,b)=>f(d,"dropitem",()=>fr(b))));let a=se("div","button","THEME \u25BE");a.className="themebtn",a.append(o),t.onclick=d=>o.style.visibility=d.target.matches(".themebtn")?"visible":"hidden";let s=S("PAUSED","title"),m=f("RESUME","button",()=>{r(),e()}),c=f("MAIN MENU","button",()=>{r(),setTimeout(V,500)});t.append(s,m,a,nt,c),B(t)},_r=()=>{let e=document.createElement("div");e.id="pausemenu",e.className=R;let t=()=>e.className=j,r=S("LEVEL CREATED","subtitle"),o=document.createElement("input");o.value=wr(),o.readOnly=!0;let l=se("a","button","SHARE \u{1F426}");l.href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fjs13kgames.com%2Fentries%2Ffourfold&text=Checkout%20this%20custom%20level%20I%20made%20in%20Fourfold%3A%20%22"+o.value.replace(":","%3A")+"%22",l.target="_blank";let a=f("MAIN MENU","button",()=>{t(),setTimeout(V,500)});setTimeout(()=>{o.focus(),o.select()},50),e.append(r,o,l,a),B(e)};var vo=()=>{let e=document.createElement("div");e.id="mainmenu",e.className=R;let t=()=>e.className=j,r=f("\u2190","backbutton",()=>{t(),setTimeout(Se,ee)}),o=S("ENTER LEVEL DATA","subtitle"),l=document.createElement("input"),a=f("START","button",()=>{et(l.value)?(t(),u.level=0,setTimeout(ge,ee,!1)):l.className="wrong"});e.append(r,o,l,a),B(e)},Se=()=>{let e=document.createElement("div");e.id="mainmenu",e.className=R;let t=()=>e.className=j,r=S("CUSTOM LEVELS","subtitle"),o=f("\u2190","backbutton",()=>{t(),setTimeout(V,ee)}),l=f("LOAD LEVEL","button",()=>{t(),setTimeout(vo,ee)}),a=f("CREATE LEVEL","button",()=>{t(),at(),setTimeout(ge,ee,!0)});e.append(o,r,l,a),B(e)};var bo=e=>{let t=document.createElement("div");t.id="pausemenu",t.className=R;let r=()=>t.className=j,o=S("COMPLETED!","subtitle"),l=f("CONTINUE","button",()=>{r(),setTimeout(e?Se:st,500)}),a=f("MAIN MENU","button",()=>{r(),setTimeout(V,500)});if(Jt(),e||lt()<u.level&&zr(u.level),u.level===20){let s=se("p","","You have completed all the levels. Now go create your own!"),m=f("CUSTOM LEVELS","button",()=>{r(),setTimeout(Se,500)});t.append(o,s,m,a)}else t.append(o,l,a);B(t)},ge=e=>{B(),Re.style.visibility=ke,kr(e),Ir(e?Nr:Ar,()=>{u.state?e&&u.editedLevel?(u.editedLevel=!1,_r()):Fr(()=>ge(e)):bo(u.level<1)})};var st=()=>{let e=document.createElement("div");e.id="mainmenu",e.className=R;let t=()=>e.className=j,r=f("\u2190","backbutton",()=>{t(),setTimeout(V,ee)}),o=S("SELECT LEVEL","subtitle"),l=document.createElement("div");l.id="levelsgrid";let a=lt();l.append(r),l.append(...Br.map((s,m)=>{let c=()=>{u.level=m+1,t(),et(s),setTimeout(ge,ee,!1)},d=f(m+1,"level",m<=a?c:()=>{});return d.className=m<a?"completed":m>a?"blocked":"active",d})),e.append(r,o,l),B(e)};var V=()=>{let e=document.createElement("div");e.id="mainmenu",e.className=R;let t=()=>e.className="centered zoomin",r=S("FOURFOLD","title"),o=f("START","button",()=>{t(),setTimeout(st,500)}),l=f("CUSTOM LEVELS","button",()=>{t(),setTimeout(Se,500)});e.append(r,o,l,nt),B(e)};var _e=document.getElementById("app"),Ue=1280,Ve=720,Ur=Ue/Ve;_e.width=Ue;_e.height=Ve;Pr(_e,Ue,Ve);onresize=()=>{_e.height=Math.min(innerHeight,innerWidth<Ue?Math.floor(innerWidth/Ur):Ve),_e.width=Math.min(innerWidth,innerHeight<Ve?Math.floor(innerHeight*Ur):Ue)};onresize();V();})();
+//! ZzFXM (v2.0.3) | (C) Keith Clark | MIT | https://github.com/keithclark/ZzFXM
+</script></body></html>
