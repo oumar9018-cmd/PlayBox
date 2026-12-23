@@ -1248,6 +1248,96 @@
     .mosaic{grid-auto-rows:168px}
   }
 
+  /* ============ cards + icons v2: poster hero, naam neeche, ek icon style ============ */
+  .poster{border-radius:14px;background:#E9EAF2;box-shadow:0 1px 3px rgba(16,18,40,.08)}
+  [data-theme="dark"] .poster{background:#101017;box-shadow:none}
+  .poster .thumb::after{display:none}
+  .poster-meta{padding:8px 2px 0;min-height:54px;cursor:pointer}
+  .poster-name{font-size:13.5px;font-weight:650;line-height:1.28;letter-spacing:-.01em;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .poster-sub{font-size:12px;font-weight:500;color:var(--muted);margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* chhota saaf heart, poster na dhake */
+  .poster-wrap .fav-btn{width:36px;height:36px;top:4px;right:4px;border-radius:50%;color:#fff;z-index:7}
+  .poster-wrap .fav-btn::before{inset:3px;border-radius:50%;background:rgba(10,10,18,.42);border:none}
+  .poster-wrap .fav-btn svg{width:16px;height:16px}
+  .poster-wrap .fav-btn.on{color:#FF5A4E}
+  .poster-wrap .fav-btn.on svg path{fill:#FF5A4E;stroke:#FF5A4E}
+  /* chhota saaf badge */
+  .p-badge{top:7px;left:7px;width:auto;height:20px;padding:0 7px;border-radius:999px;
+    font-size:9px;font-weight:800;letter-spacing:.07em;color:#fff;box-shadow:none}
+  .p-badge.new{background:#0B8A5F}
+  .p-badge.hot{background:#E85D04}
+  .p-badge.upd{background:#2563EB}
+  .mosaic .sm .p-badge.new{width:auto;height:20px;padding:0 7px;border-radius:999px;font-size:9px;display:grid}
+  /* grids + rows */
+  .poster-grid{gap:18px 12px}
+  .poster-row{gap:12px}
+  .poster-row .poster-wrap{flex:0 0 126px}
+  .poster-row .poster{height:auto;aspect-ratio:3/4}
+  /* mosaic: meta ke saath unchai bandhi hui */
+  .mosaic{gap:10px;grid-auto-rows:144px}
+  .mosaic .poster-wrap{height:100%}
+  .mosaic .poster{height:calc(100% - 38px)}
+  .mosaic .poster-meta{min-height:38px;padding-top:6px}
+  .mosaic .poster-name{font-size:12.5px;line-height:1.22}
+  .mosaic .poster-sub{display:none}
+  .mosaic .big .poster-name{font-size:15px}
+  .mosaic .wide .poster-name{font-size:13.5px}
+  .challenge-poster .poster-meta{display:none}
+  .challenge-poster .poster{height:172px;aspect-ratio:auto}
+  .preview-poster .poster-meta{min-height:0}
+  /* expanded card saaf */
+  .poster.active{width:min(80vw,320px);border-radius:18px;
+    box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 0 1.5px rgba(255,255,255,.9)}
+  .poster-close{width:40px;height:40px;font-size:17px;top:8px;right:8px}
+  /* moods: saaf chip, koi rang gola nahi */
+  .mood{min-height:40px;padding:0 15px;gap:7px;font-size:13.5px;font-weight:600}
+  .mood .ic{width:auto;height:auto;border-radius:0;background:none;color:var(--primary);display:inline-flex}
+  [data-theme="dark"] .mood .ic{color:#B18CFF}
+  .chip{min-height:40px;padding:0 16px;font-size:13.5px}
+  /* header + nav icons ek parivaar */
+  .topbar .icon-btn{width:40px;height:40px;border-radius:50%;box-shadow:none;border:1px solid var(--line)}
+  .nav-item{min-height:58px;font-size:11px;font-weight:600;letter-spacing:-.01em;gap:3px;color:var(--muted)}
+  .nav-item svg{width:23px;height:23px}
+  .nav-item.on{background:none;box-shadow:none;color:var(--primary-dark)}
+  [data-theme="dark"] .nav-item.on{background:none;box-shadow:none;color:#C9B8FF}
+  .section-head h2{font-size:20px}
+  /* settings icons ek rang, ek style */
+  .menu-row .m-icon{background:var(--primary-soft)!important;color:var(--primary-dark);width:36px;height:36px;border-radius:10px}
+  .menu-row .m-icon svg{stroke:var(--primary-dark)}
+  [data-theme="dark"] .menu-row .m-icon svg{stroke:#C9B8FF;filter:none}
+  /* detail hero saaf */
+  .detail-hero-shade{background:linear-gradient(180deg,transparent 52%,rgba(0,0,0,.72));padding:16px}
+  .detail-hero-title{font-size:28px;font-weight:800;text-transform:none;letter-spacing:-.02em;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+  .detail-hero .p-badge{top:12px;left:12px}
+  @media (min-width:700px){
+    .poster-grid{gap:22px 14px}
+    .mosaic{gap:12px;grid-auto-rows:214px}
+    .poster-row .poster-wrap{flex-basis:152px}
+    .poster-row .poster{height:auto}
+    .poster-name{font-size:14px}
+  }
+  @media (min-width:1024px){
+    .poster-grid{gap:24px 16px}
+    .mosaic{gap:14px;grid-auto-rows:264px}
+    .poster-row .poster-wrap{flex-basis:178px}
+    .poster-row .poster{height:auto}
+    .nav-item{font-size:15.5px}
+    .nav-item svg{width:24px;height:24px}
+  }
+
+  /* badge/heart aur halka: poster hi hero */
+  .p-badge{height:18px;padding:0 7px;font-size:8.5px;background:rgba(10,10,18,.55)}
+  .p-badge.hot{background:rgba(10,10,18,.55);color:#FFB020}
+  .poster-wrap .fav-btn::before{display:none}
+  .poster-wrap .fav-btn svg{width:18px;height:18px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+  .p-badge.hot,.p-badge.upd,.p-badge.new{width:auto;height:18px}
+  [data-theme="dark"] .poster-wrap .fav-btn,.poster-wrap .fav-btn{background:transparent;border:none;box-shadow:none}
+
+  .mosaic .poster.active,.poster-row .poster.active,.poster-grid .poster.active{height:auto;aspect-ratio:3/4}
+
 </style>
 </head>
 <body>
@@ -1324,7 +1414,7 @@
     <h1 class="page-title">Challenges</h1>
     <p class="page-sub">Free daily and weekly challenges. Play for fun and bragging rights.</p>
     <div class="note">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
       <span>All challenges are free to enter. There are no cash prizes — scores are for the leaderboard only.</span>
     </div>
     <div id="challenge-list"></div>
@@ -1519,11 +1609,12 @@ function thumbHTML(g){ return g.poster ? `<img src="${g.poster}" alt="${esc(g.ti
 function thumbSVG(g){
   const [c1,c2] = g.hue, id = "gr" + (++uid), cm = mixHex(c1,c2,.5);
   const scenes = {
-    snake:`<path d="M40 250 q60-70 130-40 q80 34 130-26 q44-52 66-96" fill="none" stroke="#22D3EE" stroke-width="34" stroke-linecap="round"/>
-      <path d="M40 250 q60-70 130-40 q80 34 130-26 q44-52 66-96" fill="none" stroke="#A5F3FC" stroke-width="10" stroke-linecap="round" opacity=".7"/>
-      <circle cx="372" cy="80" r="26" fill="#22D3EE"/><circle cx="380" cy="72" r="5" fill="#083344"/><path d="M396 84 l26 6 -24 10Z" fill="#F43F5E"/>
-      <circle cx="110" cy="96" r="17" fill="#F43F5E"/><circle cx="104" cy="90" r="5" fill="#fff" opacity=".8"/>
-      <circle cx="300" cy="240" r="14" fill="#FACC15"/><circle cx="295" cy="235" r="4" fill="#fff" opacity=".8"/>`,
+    snake:`<path d="M206 266 q-92-30-70-82 q20-48 86-42 q72 6 60-54 q-9-46-68-54" fill="none" stroke="#22D3EE" stroke-width="36" stroke-linecap="round"/>
+      <path d="M206 266 q-92-30-70-82 q20-48 86-42 q72 6 60-54 q-9-46-68-54" fill="none" stroke="#A5F3FC" stroke-width="11" stroke-linecap="round" opacity=".7"/>
+      <circle cx="212" cy="30" r="27" fill="#22D3EE"/><circle cx="220" cy="22" r="5.5" fill="#083344"/><path d="M237 34 l28 7 -26 11Z" fill="#F43F5E"/>
+      <circle cx="128" cy="92" r="17" fill="#F43F5E"/><circle cx="122" cy="86" r="5" fill="#fff" opacity=".8"/>
+      <circle cx="286" cy="196" r="14" fill="#FACC15"/><circle cx="281" cy="191" r="4" fill="#fff" opacity=".8"/>
+      <circle cx="150" cy="238" r="11" fill="#FDE68A"/>`,
     memory:`${[[70,70,"#F472B6","star"],[160,70,"#38BDF8","heart"],[250,70,"#FACC15","crown"],[340,70,"#34D399","flag"],[70,170,"#A78BFA","q"],[160,170,"#FB7185","q"],[250,170,"#F472B6","star"],[340,170,"#38BDF8","heart"]].map(c=>{
       const sym = {
         star:`<path transform="translate(${c[0]-20} ${c[1]-20}) scale(1.67)" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9L12 2.5Z" fill="${c[2]}"/>`,
@@ -1612,7 +1703,7 @@ function thumbSVG(g){
     <rect width="400" height="300" fill="url(#${id})"/>${scenes[g.scene] || ""}
     <rect width="400" height="300" fill="url(#${id}g)"/><rect width="400" height="300" fill="url(#${id}v)"/></svg>`;
 }
-const heartSVG = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z" stroke="#6B7280" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
+const heartSVG = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const playSVG = (size=15,color="#fff") => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z" fill="${color}"/></svg>`;
 
 /* ================= icons: ek hi professional line style ================= */
@@ -1620,7 +1711,7 @@ const ICON_PATHS = {
   flame:'<path d="M12 3c.8 3.2-2.4 4.6-2.4 7.2a2.4 2.4 0 0 0 4.8 0c0-1-.4-1.9-1-2.7C15.6 9.3 17.5 11.4 17.5 14a5.5 5.5 0 0 1-11 0C6.5 9.6 10.8 7.6 12 3Z"/>',
   bolt:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/>',
   heart:'<path d="M12 20.5C6.5 16.8 3.2 13.6 3.2 9.9 3.2 7.2 5.2 5 7.7 5c1.7 0 3.3.9 4.3 2.3C13 5.9 14.6 5 16.3 5c2.5 0 4.5 2.2 4.5 4.9 0 3.7-3.3 6.9-8.8 10.6Z"/>',
-  brain:'<path d="M9 4a3 3 0 0 0-3 3 3.5 3.5 0 0 0-2 3.2c0 .6.2 1.2.5 1.7A3.5 3.5 0 0 0 6 18a3 3 0 0 0 3 3V4Zm6 0a3 3 0 0 1 3 3 3.5 3.5 0 0 1 2 3.2c0 .6-.2 1.2-.5 1.7A3.5 3.5 0 0 1 18 18a3 3 0 0 1-3 3V4Z"/><path d="M12 4v17"/>',
+  brain:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1.1 2.1h-4.8c-.1-.9-.4-1.6-1.1-2.1A6 6 0 0 1 12 3Z"/>',
   smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
   play:'<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
   check:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
@@ -1630,7 +1721,7 @@ const ICON_PATHS = {
   film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/>',
   wifiOff:'<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5.6 13a10 10 0 0 1 3.2-2.2M12 20h.01M2.5 8.8A15 15 0 0 1 12 5c3.4 0 6.6 1.2 9.2 3.3"/>'
 };
-const icon = (name, size=18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
+const icon = (name, size=18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 /* ================= Style 5 · Poster Wall cards ================= */
 const ACCENTS = {"neon-snake":"#22D3EE","bubble-pop-rush":"#FF5DA2","dino-jump":"#A3E635","penalty-hero":"#FACC15","memory-match":"#C4B5FD","tap-rush":"#FFD60A","turbo-kart":"#FFD60A","bubble-pop":"#FF5DA2","word-garden":"#FDA4AF",
   "penalty-kings":"#FACC15","tower-tactics":"#C4B5FD","candy-match":"#FFB300",
@@ -1642,10 +1733,7 @@ function posterTitleHTML(title){
   return (w.length ? esc(w.join(" ")) + " " : "") + `<span class="acc">${esc(last)}</span>`;
 }
 function posterBadge(g){
-  if(g.real) return `<span class="p-badge new" aria-label="Playable now">${playSVG(11)}PLAY</span>`;
-  if(g.isNew) return `<span class="p-badge new" aria-label="New game">NEW</span>`;
-  if(g.pop >= 90) return `<span class="p-badge hot" aria-label="Hot game"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2c1 4-3 5.6-3 9a3 3 0 0 0 6 0c0-1.2-.5-2.2-1.2-3.2C16.6 9.6 19 12 19 15.4A7 7 0 0 1 5 15.4C5 9.8 10.4 7 12 2Z"/></svg></span>`;
-  if(g.updated <= 5) return `<span class="p-badge upd" aria-label="Recently updated"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></span>`;
+  if(g.pop >= 98) return `<span class="p-badge hot" aria-label="Hot game">HOT</span>`;
   return "";
 }
 function posterCard(g, cls = ""){
@@ -1657,17 +1745,13 @@ function posterCard(g, cls = ""){
       style="--acc:${acc};--glow:${acc}55">
       <div class="thumb">${thumbHTML(g)}</div>
       ${posterBadge(g)}
-      <div class="poster-shade">
-        <span class="poster-cat">${esc(g.cat)}</span>
-        <span class="poster-title">${posterTitleHTML(g.title)}</span>
-        <span class="poster-bar"></span>
-      </div>
       <button class="poster-close" data-close-poster aria-label="Close">✕</button>
       <div class="poster-detail">
         <div class="dt"><b>${esc(g.title)}</b>${esc(g.cat)} · ${esc(g.dev)}</div>
         <button class="poster-play" data-play="${g.id}" aria-label="Play ${esc(g.title)} now">${playSVG(19)} Play now</button>
       </div>
     </article>
+    <div class="poster-meta"><div class="poster-name">${esc(g.title)}</div><div class="poster-sub">${esc(g.cat)}</div></div>
     <button class="fav-btn ${fav?"on":""}" data-fav="${g.id}" aria-label="${fav?"Remove":"Add"} ${esc(g.title)} ${fav?"from":"to"} favorites" aria-pressed="${fav}">${heartSVG}</button>
   </div>`;
 }
@@ -1716,10 +1800,10 @@ function renderHome(){
   $("#home-content").innerHTML = `
     <div class="moods" aria-label="Moods">
       ${moods.map(m=>`<button class="mood" data-mood="${m[2]}" aria-label="${m[1]} — see ${m[2]} games">
-        <span class="ic" style="background:${m[3]}" aria-hidden="true">${icon(m[0],16)}</span>${m[1]}</button>`).join("")}
+        <span class="ic" aria-hidden="true">${icon(m[0],17)}</span>${m[1]}</button>`).join("")}
     </div>
 
-    <div class="section-head wall-head"><h2>Top Games <span class="flame" aria-hidden="true">${icon("flame",20)}</span></h2><button data-goto="explore">See all</button></div>
+    <div class="section-head wall-head"><h2>Top Games</h2><button data-goto="explore">See all</button></div>
     <div class="mosaic">${mosaic.map(([id,cls])=>posterCard(gameById(id),cls)).join("")}</div>
 
     <div class="section-head"><h2>Popular Today</h2><button data-goto="explore">See all</button></div>
@@ -1828,7 +1912,7 @@ function renderDetail(g){
   $("#screen-detail").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-back aria-label="Back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2>${esc(g.title)}</h2>
     </div>
@@ -1836,9 +1920,7 @@ function renderDetail(g){
       <div class="thumb">${thumbHTML(g)}</div>
       ${posterBadge(g)}
       <div class="detail-hero-shade">
-        <span class="poster-cat">${esc(g.cat)}</span>
-        <h1 class="detail-hero-title">${posterTitleHTML(g.title)}</h1>
-        <span class="poster-bar"></span>
+        <h1 class="detail-hero-title">${esc(g.title)}</h1>
       </div>
     </div>
     <p class="detail-dev">by <button class="dev-link" data-dev="${slugify(g.dev)}" aria-label="Open ${esc(g.dev)} developer profile">${esc(g.dev)}</button> · ${esc(g.cat)}</p>
@@ -1894,7 +1976,7 @@ function renderPlayer(g){
       </button>
       <span style="flex:1"></span>
       <button class="icon-btn" id="restart-btn" aria-label="Restart game">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
       </button>
     </div>`;
   bindCards($("#screen-player"));
@@ -1936,7 +2018,7 @@ function renderChallenges(){
       <h3>${esc(ch.title)}</h3>
       <p class="rules">${esc(ch.rules)}</p>
       <p class="dates">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         ${esc(ch.dates)} · Scoring: ${esc(ch.scoring)}
       </p>
       <button class="btn ${joined?"btn-ghost":"btn-primary"} btn-block" data-join="${ch.id}">
@@ -2055,12 +2137,8 @@ function previewHTML(d){
       <div class="preview-poster">
         <div class="poster" style="--acc:${art.acc};--glow:${art.acc}55;cursor:default" aria-hidden="true">
           ${posterArtHTML(d.title, d.cat, d.posterPhoto, d.posterUrl)}
-          <div class="poster-shade">
-            <span class="poster-cat">${esc(d.cat || "Category")}</span>
-            <span class="poster-title">${posterTitleHTML(d.title.trim() || "Your Game")}</span>
-            <span class="poster-bar"></span>
-          </div>
         </div>
+        <div class="poster-meta"><div class="poster-name">${esc(d.title.trim() || "Your Game")}</div><div class="poster-sub">${esc(d.cat || "Category")}</div></div>
       </div>
       <div class="preview-info">
         <h4>${esc(d.title.trim() || "Your game title")}</h4>
@@ -2082,9 +2160,7 @@ function previewHTML(d){
 function submissionPoster(s){
   const art = CAT_ART[s.cat] || CAT_ART.Arcade;
   return `<div class="poster" style="--acc:${art.acc};--glow:${art.acc}55;cursor:default" aria-hidden="true">
-    ${posterArtHTML(s.title, s.cat, s.posterPhoto, s.posterUrl)}
-    <div class="poster-shade"><span class="poster-title">${posterTitleHTML(s.title)}</span>
-    <span class="poster-bar"></span></div></div>`;
+    ${posterArtHTML(s.title, s.cat, s.posterPhoto, s.posterUrl)}</div>`;
 }
 function renderDevelopers(){
   const dev = state.myDev;
@@ -2412,7 +2488,7 @@ function renderPublish(){
     root.innerHTML = `
       <div class="back-row">
         <button class="icon-btn" data-goto="developers" aria-label="Back to Developer Portal">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
         </button><h2>Publish a game</h2></div>
       <div class="card success-box">
         <div class="success-ring">
@@ -2438,7 +2514,7 @@ function renderPublish(){
     root.innerHTML = `
       <div class="back-row">
         <button class="icon-btn" data-goto="developers" aria-label="Back to Developer Portal">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
         </button><h2>Publish a game</h2></div>
       <div class="card success-box">
         <div class="mascot-empty">${mascotSVG(0)}</div>
@@ -2458,7 +2534,7 @@ function renderPublish(){
   root.innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-goto="developers" aria-label="Back to Developer Portal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2>${editing ? "Edit game" : "Publish a game"}</h2>
     </div>
@@ -2658,7 +2734,7 @@ function renderGuidelines(){
   $("#screen-guidelines").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-goto="developers" aria-label="Back to Developer Portal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button><h2>Publishing guidelines</h2></div>
     <p class="page-sub" style="margin-top:0">Follow these and your game can be approved first time. Every game is tested by a human — review usually takes 2–5 days.</p>
 
@@ -2986,7 +3062,7 @@ function readPhoto(file, w, h, cb){
   img.onerror = () => { URL.revokeObjectURL(url); toast("That photo could not be opened — try another one"); };
   img.src = url;
 }
-const galleryIcon = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>`;
+const galleryIcon = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>`;
 function openStylePicker(opts){
   let dp = opts.dp || {type:"color", v:0};
   let banner = opts.banner || {type:"design", v:0};
@@ -3112,7 +3188,7 @@ function renderProfile(){
 
     <div class="section-head"><h2>Challenge history</h2><button data-goto="challenges">Challenges</button></div>
     ${state.joined.size ? `<div class="card menu-card">${[...state.joined].map(id=>{const ch=CHALLENGES.find(c=>c.id===id);return ch?`
-      <button class="menu-row" data-goto="challenges">${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20.5h7M12 17v3.5"/></svg>`)}
+      <button class="menu-row" data-goto="challenges">${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20.5h7M12 17v3.5"/></svg>`)}
       <span class="m-text">${esc(ch.title)}<small>${esc(ch.kind)} · joined</small></span><span class="chev">›</span></button>`:""}).join("")}</div>`
       : `<div class="empty card"><div class="mascot-empty">${mascotSVG(5)}</div><h3>No challenges yet</h3><p>Join a free daily challenge and your history will live here.</p>
          <button class="btn btn-primary" data-goto="challenges">See challenges</button></div>`}
@@ -3120,35 +3196,35 @@ function renderProfile(){
     <div class="section-head"><h2>Settings</h2></div>
     <div class="card menu-card">
       <button class="menu-row" data-setting="dark">
-        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>`)}
+        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>`)}
         <span class="m-text">Dark mode<small>Full black, vibrant colors</small></span> <span class="switch ${document.documentElement.dataset.theme==="dark"?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="sound">
-        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3.5L12 18V6l-4.5 4H4Z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg>`)}
+        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3.5L12 18V6l-4.5 4H4Z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg>`)}
         <span class="m-text">Game sound<small>Effects inside games</small></span> <span class="switch ${state.settings.sound?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="music">
-        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`)}
+        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`)}
         <span class="m-text">Music<small>Background music in games</small></span> <span class="switch ${state.settings.music?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="notifications">
-        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>`)}
+        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>`)}
         <span class="m-text">Challenge reminders<small>Daily and weekly challenge alerts</small></span> <span class="switch ${state.settings.notifications?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="newGames">
-        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg>`)}
+        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg>`)}
         <span class="m-text">New game alerts<small>When a fresh game goes live</small></span> <span class="switch ${state.settings.newGames?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="dataSaver">
-        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`)}
+        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`)}
         <span class="m-text">Data saver<small>Lighter thumbnails on slow networks</small></span> <span class="switch ${state.settings.dataSaver?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="motion">
-        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3-6 6 2 9-4 2-4 4-2 7-4"/></svg>`)}
+        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3-6 6 2 9-4 2-4 4-2 7-4"/></svg>`)}
         <span class="m-text">Reduce motion<small>Calmer animations everywhere</small></span> <span class="switch ${state.settings.motion?"on":""}" aria-hidden="true"></span>
       </button>
       <button class="menu-row" data-setting="language">
-        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>`)}
+        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>`)}
         <span class="m-text">Language<small>App language</small></span> <span class="m-val">${esc(state.settings.language)} ›</span>
       </button>
     </div>
@@ -3156,15 +3232,15 @@ function renderProfile(){
     <div class="section-head"><h2>Privacy &amp; data</h2></div>
     <div class="card menu-card">
       <button class="menu-row" data-help="privacy">
-        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>`)}
+        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>`)}
         <span class="m-text">Privacy policy<small>What we collect and why</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-action="clear-history">
-        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>`)}
+        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>`)}
         <span class="m-text">Clear play history<small>Recently played and continue list</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-action="clear-cache">
-        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`)}
+        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`)}
         <span class="m-text">Clear cache<small>Free up space on this device</small></span> <span class="chev">›</span>
       </button>
     </div>
@@ -3172,23 +3248,23 @@ function renderProfile(){
     <div class="section-head"><h2>Help</h2></div>
     <div class="card menu-card">
       <button class="menu-row" data-help="rules">
-        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 1h12l-2.5 4L17 13H5"/></svg>`)}
+        ${menuIcon("var(--coral-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C93A26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 1h12l-2.5 4L17 13H5"/></svg>`)}
         <span class="m-text">PlayBox rules<small>What is allowed on PlayBox</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-help="report">
-        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6a4 4 0 0 1 8 0v2H8Z"/><path d="M5 13H3m18 0h-2M6 18l-2 2m16-2 2 2M12 8v12"/><rect x="7" y="8" width="10" height="12" rx="5"/></svg>`)}
+        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6a4 4 0 0 1 8 0v2H8Z"/><path d="M5 13H3m18 0h-2M6 18l-2 2m16-2 2 2M12 8v12"/><rect x="7" y="8" width="10" height="12" rx="5"/></svg>`)}
         <span class="m-text">Report a problem<small>Tell us what went wrong</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-help="support">
-        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>`)}
+        ${menuIcon("var(--primary-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>`)}
         <span class="m-text">Contact support<small>Chat with the PlayBox team</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-help="terms">
-        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`)}
+        ${menuIcon("var(--mint-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`)}
         <span class="m-text">Terms of use<small>The short, honest version</small></span> <span class="chev">›</span>
       </button>
       <button class="menu-row" data-help="about">
-        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>`)}
+        ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>`)}
         <span class="m-text">About PlayBox<small>What PlayBox is</small></span> <span class="chev">›</span>
       </button>
     </div>
@@ -3255,11 +3331,11 @@ function renderDevProfile(slug){
   $("#screen-devprofile").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-back aria-label="Back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2>${esc(dev.name)}</h2>
       <button class="icon-btn" id="dev-share" aria-label="Share developer profile">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/></svg>
       </button>
     </div>
     <div class="card profile-card">
@@ -3270,7 +3346,7 @@ function renderDevProfile(slug){
       <p class="uname">@${esc(dev.username)}</p>
       ${dev.bio ? `<p class="dev-bio">${esc(dev.bio)}</p>` : ""}
       ${dev.website ? `<button class="website-row" id="dev-website">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
         ${esc(dev.website)}</button>` : ""}
       <div class="dev-actions">
         ${isMe
@@ -3327,7 +3403,7 @@ function renderPeople(slug, kind){
   $("#screen-people").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-back aria-label="Back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2>${kind === "followers" ? "Followers" : "Following"}</h2>
     </div>
@@ -3353,7 +3429,7 @@ function renderDevForm(edit){
   $("#screen-devform").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-back aria-label="Back">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2>${edit ? "Edit developer profile" : "Create developer account"}</h2>
     </div>
@@ -3443,11 +3519,11 @@ function renderDevForm(edit){
 
 /* ================= navigation & routing ================= */
 const NAV = [
- ["home","Home",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/><path d="M9.5 20.5v-6h5v6"/></svg>`],
- ["explore","Explore",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`],
- ["challenges","Challenges",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20.5h7M12 17v3.5"/></svg>`],
- ["developers","Developers",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14"/></svg>`],
- ["profile","Profile",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>`],
+ ["home","Home",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/><path d="M9.5 20.5v-6h5v6"/></svg>`],
+ ["explore","Explore",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`],
+ ["challenges","Challenges",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20.5h7M12 17v3.5"/></svg>`],
+ ["developers","Developers",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14"/></svg>`],
+ ["profile","Profile",`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>`],
 ];
 function renderNav(active){
   $("#bottom-nav").innerHTML = NAV.map(([id,label,icon]) =>
@@ -3467,7 +3543,7 @@ function bindCards(root){
     const openPoster = () => {
       if(el.classList.contains("active")){ closePoster(); location.hash = "#game/" + el.dataset.poster; return; }
       closePoster();
-      if(el.parentElement) el.parentElement.style.height = el.offsetHeight + "px";
+      if(el.parentElement) el.parentElement.style.height = el.parentElement.offsetHeight + "px";
       el.classList.add("active");
       const bd = $("#poster-backdrop"); if(bd) bd.classList.add("show");
       document.body.classList.add("poster-open");
@@ -3478,6 +3554,8 @@ function bindCards(root){
       openPoster();
     };
     el.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openPoster(); } };
+    const meta = el.parentElement && el.parentElement.querySelector(".poster-meta");
+    if(meta) meta.onclick = () => el.click();
   });
   root.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { location.hash = "#game/" + el.dataset.open; });
   root.querySelectorAll("[data-play]").forEach(el => el.onclick = e => { e.stopPropagation(); closePoster(); location.hash = "#player/" + el.dataset.play; });
@@ -3525,8 +3603,8 @@ window.addEventListener("offline", paintOnline);
 paintOnline();
 
 /* ================= theme (light default + dark) ================= */
-const moonSVG = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>`;
-const sunSVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>`;
+const moonSVG = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>`;
+const sunSVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>`;
 function paintThemeBtn(){
   const dark = document.documentElement.dataset.theme === "dark";
   const btn = $("#theme-btn");
