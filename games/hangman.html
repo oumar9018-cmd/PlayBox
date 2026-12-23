@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<!-- PlayBox single-file build. Original author: imnxr. Source: https://github.com/imnxr/hangman-game. License: MIT.
+MIT License
+
+Copyright (c) 2026 M.Mansoor Ur Rehman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hangman Game</title>
+  <style>:root {
+  --bg-top: #edf4ff;
+  --bg-bottom: #d7e6ff;
+  --card: rgba(249, 252, 255, 0.96);
+  --panel: rgba(255, 255, 255, 0.92);
+  --panel-line: rgba(34, 56, 109, 0.12);
+  --ink: #182344;
+  --muted: #677494;
+  --primary: #4a63f4;
+  --primary-dark: #3148cf;
+  --primary-soft: rgba(74, 99, 244, 0.12);
+  --stick: #2e4bc8;
+  --gallows: #2a3555;
+  --rope: #9f8a65;
+  --success: #2ea975;
+  --danger: #ef4d5d;
+  --shadow: 0 28px 64px rgba(31, 53, 109, 0.18);
+  --easy: #31a56d;
+  --medium: #f0a43a;
+  --hard: #f06a3a;
+  --complex: #2573d8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  min-width: 1080px;
+  padding: 28px;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.92) 0, transparent 36%),
+    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  overflow-x: auto;
+}
+
+.app-shell {
+  width: min(1180px, calc(100vw - 56px), calc((100vh - 104px) * 16 / 9));
+}
+
+.game-card {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  background: linear-gradient(180deg, rgba(252, 253, 255, 0.98), var(--card));
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 30px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  position: relative;
+}
+
+.game-card::before {
+  content: "";
+  position: absolute;
+  inset: -16% auto auto -10%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(97, 195, 255, 0.14);
+  filter: blur(14px);
+  z-index: -1;
+}
+
+.game-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -8% -16% auto;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: rgba(74, 99, 244, 0.1);
+  filter: blur(14px);
+  z-index: -1;
+}
+
+.game-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(340px, 0.78fr) minmax(520px, 1.22fr);
+}
+
+.scene-panel {
+  padding: 22px;
+  background:
+    linear-gradient(180deg, rgba(250, 252, 255, 0.98), rgba(231, 240, 255, 0.92)),
+    #eff5ff;
+  border-right: 1px solid var(--panel-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-card {
+  width: min(100%, 452px);
+  aspect-ratio: 1 / 1;
+  max-height: 100%;
+  border-radius: 26px;
+  border: 1px solid rgba(34, 56, 109, 0.08);
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.94) 0, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #edf4ff 72%, #d8e7ff 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 18px 32px rgba(50, 76, 146, 0.1);
+  padding: clamp(16px, 2.4vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hangman-scene {
+  width: 100%;
+  height: 100%;
+}
+
+.gallows-line {
+  fill: none;
+  stroke: var(--gallows);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.rope-line {
+  fill: none;
+  stroke: var(--rope);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.hangman-stick {
+  fill: none;
+  stroke: var(--stick);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 180ms ease;
+}
+
+.hangman-part {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.hangman-part.visible {
+  opacity: 1;
+}
+
+.stage-card.is-lost .hangman-stick {
+  stroke: var(--danger);
+}
+
+.info-panel {
+  padding: 20px 22px;
+  display: grid;
+  grid-template-rows: auto minmax(292px, auto) minmax(0, 1fr);
+  gap: 16px;
+  background: linear-gradient(180deg, rgba(250, 252, 255, 0.84), rgba(240, 246, 255, 0.98));
+  min-width: 0;
+}
+
+.top-bar {
+  display: grid;
+  gap: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 20px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 20px rgba(38, 60, 135, 0.06);
+}
+
+.stat-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.stat-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.difficulty-chip[data-tier="easy"] {
+  background: rgba(49, 165, 109, 0.12);
+  color: var(--easy);
+}
+
+.difficulty-chip[data-tier="medium"] {
+  background: rgba(240, 164, 58, 0.14);
+  color: #cb7a05;
+}
+
+.difficulty-chip[data-tier="hard"] {
+  background: rgba(240, 106, 58, 0.14);
+  color: var(--hard);
+}
+
+.difficulty-chip[data-tier="complex"] {
+  background: rgba(37, 115, 216, 0.14);
+  color: var(--complex);
+}
+
+.progress-rail {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(40, 62, 129, 0.08);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 1%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #73d3ff, #4d63f3);
+  transition: width 180ms ease;
+}
+
+.word-card,
+.keyboard-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 24px;
+  box-shadow: 0 16px 24px rgba(38, 60, 135, 0.06);
+  min-width: 0;
+}
+
+.word-card {
+  padding: 18px 20px;
+  display: grid;
+  grid-template-rows: auto auto minmax(92px, auto) auto auto;
+  gap: 14px;
+  align-content: start;
+}
+
+.status-message {
+  margin: 0;
+  min-height: 2.2em;
+  font-size: 0.94rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.word-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 10px;
+  min-height: 82px;
+}
+
+.letter-slot {
+  width: clamp(46px, 4.2vw, 58px);
+  height: clamp(58px, 5.2vw, 70px);
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  border: 2px solid rgba(77, 99, 243, 0.16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(236, 242, 255, 0.92));
+  box-shadow:
+    inset 0 -6px 0 rgba(77, 99, 243, 0.08),
+    0 12px 18px rgba(38, 60, 135, 0.05);
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.letter-slot.empty {
+  color: rgba(31, 42, 76, 0.48);
+}
+
+.hint-panel {
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(115, 211, 255, 0.12);
+  border: 1px solid rgba(77, 99, 243, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 140ms ease;
+}
+
+.hint-panel.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hidden {
+  display: none;
+}
+
+.hint-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.hint-text {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.guess-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.guess-row strong {
+  color: var(--ink);
+  font-size: 1.02rem;
+}
+
+.guess-count {
+  color: var(--danger);
+}
+
+.controls {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.action-button {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 14px 24px rgba(48, 70, 201, 0.24);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.action-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 26px rgba(48, 70, 201, 0.28);
+  filter: saturate(1.06);
+}
+
+.action-button:active {
+  transform: translateY(0);
+}
+
+.keyboard-panel {
+  padding: 16px 18px 18px;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.keyboard {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-auto-rows: minmax(42px, 1fr);
+  gap: 8px;
+  width: 100%;
+  align-content: start;
+}
+
+.key {
+  min-height: 42px;
+  border: 1px solid rgba(77, 99, 243, 0.16);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #7486ff, #556af3);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 16px rgba(48, 70, 201, 0.18);
+  transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
+}
+
+.key:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.key:disabled {
+  cursor: default;
+}
+
+.key.correct {
+  background: linear-gradient(180deg, #39c484, #2ea975);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 16px rgba(46, 169, 117, 0.18);
+}
+
+.key.wrong {
+  background: linear-gradient(180deg, #ff8091, #f2556d);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 16px rgba(242, 85, 109, 0.18);
+}
+
+.key.prefilled {
+  background: linear-gradient(180deg, #9ea9dd, #8390c8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 16px rgba(93, 105, 155, 0.16);
+}
+
+@media (max-width: 1240px), (max-height: 860px) {
+  .app-shell {
+    width: min(1100px, calc(100vw - 48px), calc((100vh - 88px) * 16 / 9));
+  }
+
+  .scene-panel,
+  .info-panel {
+    padding: 16px;
+  }
+
+  .stage-card {
+    width: min(100%, 424px);
+    padding: 14px;
+  }
+
+  .word-card {
+    padding: 18px;
+  }
+
+  .game-layout {
+    grid-template-columns: minmax(310px, 0.75fr) minmax(470px, 1.25fr);
+  }
+
+  .letter-slot {
+    width: clamp(42px, 3.8vw, 54px);
+    height: clamp(54px, 4.8vw, 66px);
+    font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+  }
+
+  .key {
+    min-height: 40px;
+  }
+}
+
+
+/* PlayBox mobile fit */
+body{min-width:0!important;padding:10px!important;overflow:hidden!important;height:100dvh}
+.app-shell{width:min(1180px,100%)!important}
+@media (orientation:portrait){
+ .game-card{aspect-ratio:auto!important;flex-direction:column!important;height:calc(100dvh - 20px);overflow-y:auto}
+}
+@media (orientation:landscape){
+ .game-card{height:calc(100dvh - 20px)}
+}
+</style>
+<style>
+@media (orientation:portrait){
+ .game-card{height:calc(100dvh - 20px)!important;overflow:hidden!important}
+ .game-layout{grid-template-columns:1fr!important;grid-template-rows:auto 1fr!important;height:100%}
+ .scene-panel{padding:8px!important}
+ .stage-card{width:min(46vw,190px)!important;padding:6px!important}
+ .info-panel{padding:8px!important;grid-template-rows:auto auto 1fr!important;gap:8px!important}
+ .word-card{padding:10px!important;grid-template-rows:auto auto auto auto!important}
+ .hint-panel{min-height:0!important}
+ .controls{min-height:0!important}
+ .letter-slot{width:40px!important;height:50px!important}
+ .keyboard-panel{padding:10px!important}
+ .keyboard{grid-auto-rows:44px!important}
+ .stat-card{padding:8px!important}
+}
+</style></head>
+<body>
+  <main class="app-shell">
+    <section class="game-card">
+      <div class="game-layout">
+        <section class="scene-panel">
+          <div id="stageCard" class="stage-card" aria-hidden="true">
+            <svg class="hangman-scene" viewBox="0 0 360 360" role="presentation">
+              <line class="gallows-line" x1="18" y1="332" x2="290" y2="332"></line>
+              <line class="gallows-line" x1="56" y1="44" x2="56" y2="332"></line>
+              <line class="gallows-line" x1="56" y1="44" x2="208" y2="44"></line>
+              <line class="gallows-line" x1="56" y1="44" x2="90" y2="78"></line>
+              <line class="rope-line" x1="208" y1="44" x2="208" y2="88"></line>
+
+              <g class="hangman-stick">
+                <circle class="hangman-part" data-step="1" cx="208" cy="110" r="20"></circle>
+                <line class="hangman-part" data-step="2" x1="208" y1="130" x2="208" y2="194"></line>
+                <line class="hangman-part" data-step="3" x1="208" y1="146" x2="176" y2="176"></line>
+                <line class="hangman-part" data-step="4" x1="208" y1="146" x2="240" y2="176"></line>
+                <line class="hangman-part" data-step="5" x1="208" y1="194" x2="180" y2="230"></line>
+                <line class="hangman-part" data-step="6" x1="208" y1="194" x2="236" y2="230"></line>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <section class="info-panel">
+          <header class="top-bar">
+            <div class="stats">
+              <div class="stat-card">
+                <span class="stat-label">Current Level</span>
+                <span id="levelDisplay" class="stat-value">1 / 100</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Difficulty</span>
+                <span id="difficultyDisplay" class="stat-value difficulty-chip" data-tier="easy">Easy</span>
+              </div>
+            </div>
+
+            <div class="progress-rail" aria-hidden="true">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+          </header>
+
+          <section class="word-card">
+            <p id="statusMessage" class="status-message">Choose a letter to begin.</p>
+            <div id="wordDisplay" class="word-display" aria-live="polite"></div>
+
+            <div id="hintPanel" class="hint-panel hidden">
+              <span class="hint-label">Hint</span>
+              <p id="hintText" class="hint-text"></p>
+            </div>
+
+            <div class="guess-row">
+              <span>Incorrect guesses</span>
+              <strong><span id="mistakesDisplay" class="guess-count">0</span> / 6</strong>
+            </div>
+
+            <div class="controls">
+              <button id="actionButton" class="action-button hidden" type="button"></button>
+            </div>
+          </section>
+
+          <section class="keyboard-panel">
+            <div id="keyboard" class="keyboard"></div>
+          </section>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>const LEVELS = [
+  { word: "cat", hint: "A common pet that says meow." },
+  { word: "sun", hint: "The bright star that lights Earth during the day." },
+  { word: "dog", hint: "A loyal pet known for barking." },
+  { word: "map", hint: "A guide used to find places." },
+  { word: "pen", hint: "A tool used to write with ink." },
+  { word: "cake", hint: "A sweet dessert often served at birthdays." },
+  { word: "tree", hint: "A tall plant with a trunk and branches." },
+  { word: "book", hint: "Something you open to read pages." },
+  { word: "fish", hint: "An animal that swims underwater." },
+  { word: "lamp", hint: "A light source for a table or desk." },
+  { word: "moon", hint: "Earth's natural satellite seen at night." },
+  { word: "star", hint: "A bright point in the night sky." },
+  { word: "rain", hint: "Water that falls from clouds." },
+  { word: "door", hint: "You open this to enter a room." },
+  { word: "milk", hint: "A white drink often poured on cereal." },
+  { word: "hand", hint: "The body part with fingers." },
+  { word: "park", hint: "A public place with grass, paths, and benches." },
+  { word: "bird", hint: "A feathered animal that can often fly." },
+  { word: "shoe", hint: "You wear this on your foot." },
+  { word: "boat", hint: "A vehicle that travels on water." },
+  { word: "ring", hint: "A circular piece of jewelry." },
+  { word: "farm", hint: "Land used for crops and animals." },
+  { word: "corn", hint: "A yellow crop with rows of kernels." },
+  { word: "nest", hint: "A home built by birds." },
+  { word: "frog", hint: "A jumping amphibian known for croaking." },
+  { word: "apple", hint: "A crisp fruit that can be red or green." },
+  { word: "beach", hint: "A sandy shore beside the sea." },
+  { word: "bread", hint: "A baked food used in sandwiches." },
+  { word: "chair", hint: "Furniture made for sitting." },
+  { word: "cloud", hint: "A white shape drifting in the sky." },
+  { word: "dance", hint: "Moving to music with rhythm." },
+  { word: "flame", hint: "The visible fire on a candle." },
+  { word: "grape", hint: "A small fruit used for juice or jam." },
+  { word: "house", hint: "A building where people live." },
+  { word: "juice", hint: "A drink squeezed from fruit." },
+  { word: "kitten", hint: "A young cat." },
+  { word: "ladder", hint: "A tool with steps for climbing." },
+  { word: "monkey", hint: "An animal that swings through trees." },
+  { word: "napkin", hint: "Paper or cloth used during a meal." },
+  { word: "orange", hint: "A citrus fruit and also a color." },
+  { word: "planet", hint: "A large world orbiting a star." },
+  { word: "rabbit", hint: "A long-eared animal that hops." },
+  { word: "school", hint: "A place where students learn." },
+  { word: "ticket", hint: "A pass used for travel or entry." },
+  { word: "travel", hint: "To go from one place to another." },
+  { word: "winter", hint: "The coldest season of the year." },
+  { word: "yellow", hint: "The bright color of lemons and bananas." },
+  { word: "zipper", hint: "A fastener with interlocking teeth." },
+  { word: "rocket", hint: "A vehicle launched into space." },
+  { word: "market", hint: "A place where goods are bought and sold." },
+  { word: "airport", hint: "A place where planes take off and land." },
+  { word: "balance", hint: "To stay steady and even." },
+  { word: "captain", hint: "The leader of a ship or team." },
+  { word: "diamond", hint: "A hard gemstone known for sparkle." },
+  { word: "electric", hint: "Powered by flowing energy." },
+  { word: "festival", hint: "A large public celebration." },
+  { word: "grocery", hint: "Food items bought for the home." },
+  { word: "harmony", hint: "A pleasing blend of sounds." },
+  { word: "imagine", hint: "To form a picture in your mind." },
+  { word: "journey", hint: "A trip from one place to another." },
+  { word: "lantern", hint: "A portable light with a handle." },
+  { word: "mystery", hint: "Something puzzling or unknown." },
+  { word: "notebook", hint: "A book of paper for notes." },
+  { word: "painter", hint: "A person who creates art with paint." },
+  { word: "question", hint: "A sentence or phrase that asks something." },
+  { word: "rainbow", hint: "A colorful arc seen after rain." },
+  { word: "sandwich", hint: "Food with filling between slices of bread." },
+  { word: "treasure", hint: "A valuable prize or hidden riches." },
+  { word: "umbrella", hint: "Something you carry to stay dry in rain." },
+  { word: "victory", hint: "Success after a contest or struggle." },
+  { word: "wildlife", hint: "Animals living in nature." },
+  { word: "yourself", hint: "A word that refers to you personally." },
+  { word: "hospital", hint: "A place where patients receive treatment." },
+  { word: "keyboard", hint: "A set of keys used to type." },
+  { word: "mountain", hint: "A very high natural landform." },
+  { word: "adventure", hint: "An exciting experience with risk or discovery." },
+  { word: "beautiful", hint: "Very attractive or pleasing." },
+  { word: "chocolate", hint: "A sweet treat made from cocoa." },
+  { word: "discovery", hint: "Finding something new or important." },
+  { word: "education", hint: "The process of learning and teaching." },
+  { word: "fireworks", hint: "Colorful explosions in the night sky." },
+  { word: "gratitude", hint: "The feeling of being thankful." },
+  { word: "hurricane", hint: "A powerful tropical storm." },
+  { word: "important", hint: "Having great value or meaning." },
+  { word: "jellyfish", hint: "A sea creature with a soft stinging body." },
+  { word: "knowledge", hint: "Information gained through learning." },
+  { word: "labyrinth", hint: "A complex maze with many turns." },
+  { word: "marvelous", hint: "Extremely wonderful or impressive." },
+  { word: "narrative", hint: "A story told in words." },
+  { word: "overnight", hint: "Happening during the night." },
+  { word: "pineapple", hint: "A spiky tropical fruit with sweet yellow flesh." },
+  { word: "quarantine", hint: "Isolation used to prevent spread of disease." },
+  { word: "resilience", hint: "The ability to recover after difficulty." },
+  { word: "telescope", hint: "An instrument for viewing distant objects." },
+  { word: "underwater", hint: "Located below the surface of water." },
+  { word: "vocabulary", hint: "The set of words a person knows." },
+  { word: "whirlwind", hint: "A fast spinning rush of air or activity." },
+  { word: "xylophone", hint: "A musical instrument with wooden bars." },
+  { word: "zigzagging", hint: "Moving with sharp turns side to side." },
+  { word: "juxtapose", hint: "To place things side by side for contrast." }
+];
+
+const DIFFICULTY_TIERS = [
+  { name: "Easy", start: 0, end: 24, min: 3, max: 4 },
+  { name: "Medium", start: 25, end: 49, min: 5, max: 6 },
+  { name: "Hard", start: 50, end: 74, min: 7, max: 8 },
+  { name: "Complex", start: 75, end: 99, min: 9, max: Infinity }
+];
+
+const TOTAL_LEVELS = LEVELS.length;
+const MAX_WRONG_GUESSES = 6;
+const HINT_UNLOCK_AT = 4;
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+const levelDisplay = document.getElementById("levelDisplay");
+const difficultyDisplay = document.getElementById("difficultyDisplay");
+const progressFill = document.getElementById("progressFill");
+const statusMessage = document.getElementById("statusMessage");
+const wordDisplay = document.getElementById("wordDisplay");
+const hintPanel = document.getElementById("hintPanel");
+const hintText = document.getElementById("hintText");
+const mistakesDisplay = document.getElementById("mistakesDisplay");
+const keyboard = document.getElementById("keyboard");
+const actionButton = document.getElementById("actionButton");
+const stageCard = document.getElementById("stageCard");
+const hangmanParts = [...document.querySelectorAll(".hangman-part")];
+
+const state = {
+  currentLevel: 0,
+  currentWord: "",
+  currentHint: "",
+  starterLetters: new Set(),
+  guessedLetters: new Set(),
+  wrongGuesses: 0,
+  roundState: "playing"
+};
+
+function validateLevels() {
+  if (LEVELS.length !== 100) {
+    throw new Error(`Levels must contain exactly 100 entries. Found ${LEVELS.length}.`);
+  }
+
+  DIFFICULTY_TIERS.forEach((tier) => {
+    for (let index = tier.start; index <= tier.end; index += 1) {
+      const level = LEVELS[index];
+
+      if (!level || typeof level.word !== "string" || typeof level.hint !== "string") {
+        throw new Error(`Level ${index + 1} must contain both a word and a hint.`);
+      }
+
+      if (!/^[a-z]+$/i.test(level.word)) {
+        throw new Error(`Word "${level.word}" at level ${index + 1} must use letters only.`);
+      }
+
+      if (!level.hint.trim()) {
+        throw new Error(`Hint missing at level ${index + 1}.`);
+      }
+
+      if (level.word.length < tier.min || level.word.length > tier.max) {
+        throw new Error(`Word "${level.word}" at level ${index + 1} does not match ${tier.name}.`);
+      }
+    }
+  });
+}
+
+function getTierForLevel(levelIndex) {
+  return DIFFICULTY_TIERS.find((tier) => levelIndex >= tier.start && levelIndex <= tier.end);
+}
+
+function buildStarterLetters(word, levelIndex) {
+  const tier = getTierForLevel(levelIndex);
+  const starterLetters = new Set();
+
+  if (tier.name === "Easy" || tier.name === "Medium") {
+    const clueIndex = levelIndex % 2 === 0 ? 0 : word.length - 1;
+    starterLetters.add(word[clueIndex]);
+  } else {
+    starterLetters.add(word[0]);
+    starterLetters.add(word[word.length - 1]);
+
+    if (starterLetters.size === 1) {
+      starterLetters.add(word[Math.floor(word.length / 2)]);
+    }
+  }
+
+  return starterLetters;
+}
+
+function getStarterLetterCount() {
+  return state.starterLetters.size;
+}
+
+function isLetterVisible(letter) {
+  return state.starterLetters.has(letter) || state.guessedLetters.has(letter);
+}
+
+function getSolved() {
+  return state.currentWord.split("").every((letter) => isLetterVisible(letter));
+}
+
+function updateStatus(message) {
+  statusMessage.textContent = message;
+}
+
+function showActionButton(label, onClick) {
+  actionButton.textContent = label;
+  actionButton.onclick = onClick;
+  actionButton.classList.remove("hidden");
+}
+
+function hideActionButton() {
+  actionButton.textContent = "";
+  actionButton.onclick = null;
+  actionButton.classList.add("hidden");
+}
+
+function startLevel() {
+  const level = LEVELS[state.currentLevel];
+
+  state.currentWord = level.word.toUpperCase();
+  state.currentHint = level.hint;
+  state.starterLetters = buildStarterLetters(state.currentWord, state.currentLevel);
+  state.guessedLetters = new Set();
+  state.wrongGuesses = 0;
+  state.roundState = "playing";
+
+  const clueCount = getStarterLetterCount();
+  const clueLabel = clueCount === 1 ? "letter is" : "letters are";
+  updateStatus(`${clueCount} clue ${clueLabel} already visible. Guess the rest of the word.`);
+  hideActionButton();
+  render();
+}
+
+function nextLevel() {
+  if (state.currentLevel < TOTAL_LEVELS - 1) {
+    state.currentLevel += 1;
+  }
+
+  startLevel();
+}
+
+function retryLevel() {
+  startLevel();
+}
+
+function restartGame() {
+  state.currentLevel = 0;
+  startLevel();
+}
+
+function handleGuess(letter) {
+  if (
+    state.roundState !== "playing" ||
+    state.starterLetters.has(letter) ||
+    state.guessedLetters.has(letter)
+  ) {
+    return;
+  }
+
+  state.guessedLetters.add(letter);
+
+  if (!state.currentWord.includes(letter)) {
+    state.wrongGuesses += 1;
+  }
+
+  if (getSolved()) {
+    if (state.currentLevel === TOTAL_LEVELS - 1) {
+      state.roundState = "complete";
+      updateStatus("Game Completed! You cleared all 100 levels.");
+      showActionButton("Play Again", restartGame);
+    } else {
+      state.roundState = "won";
+      updateStatus("Level Cleared! Move on when you're ready.");
+      showActionButton("Next Level", nextLevel);
+    }
+  } else if (state.wrongGuesses >= MAX_WRONG_GUESSES) {
+    state.roundState = "lost";
+    updateStatus(`Game Over. The word was ${state.currentWord}.`);
+    showActionButton("Retry Level", retryLevel);
+  } else if (state.wrongGuesses === HINT_UNLOCK_AT) {
+    updateStatus("Hint unlocked. Use it to finish the level before the last two mistakes.");
+  }
+
+  render();
+}
+
+function renderHeader() {
+  const levelNumber = state.currentLevel + 1;
+  const tier = getTierForLevel(state.currentLevel);
+
+  levelDisplay.textContent = `${levelNumber} / ${TOTAL_LEVELS}`;
+  difficultyDisplay.textContent = tier.name;
+  difficultyDisplay.dataset.tier = tier.name.toLowerCase();
+  progressFill.style.width = `${(levelNumber / TOTAL_LEVELS) * 100}%`;
+  mistakesDisplay.textContent = state.wrongGuesses;
+}
+
+function renderWord() {
+  const revealAll =
+    state.roundState === "lost" ||
+    state.roundState === "won" ||
+    state.roundState === "complete";
+
+  wordDisplay.innerHTML = "";
+
+  state.currentWord.split("").forEach((letter) => {
+    const slot = document.createElement("span");
+    const visible = revealAll || isLetterVisible(letter);
+
+    slot.className = `letter-slot${visible ? "" : " empty"}`;
+    slot.textContent = visible ? letter : "_";
+    wordDisplay.appendChild(slot);
+  });
+}
+
+function renderHint() {
+  const shouldShowHint = state.wrongGuesses >= HINT_UNLOCK_AT || state.roundState === "lost";
+
+  if (shouldShowHint) {
+    hintPanel.classList.remove("hidden");
+    hintText.textContent = state.currentHint;
+  } else {
+    hintPanel.classList.add("hidden");
+    hintText.textContent = "";
+  }
+}
+
+function renderHangman() {
+  stageCard.classList.toggle("is-lost", state.roundState === "lost");
+
+  hangmanParts.forEach((part) => {
+    const step = Number(part.dataset.step);
+    part.classList.toggle("visible", state.wrongGuesses >= step);
+  });
+}
+
+function renderKeyboard() {
+  keyboard.innerHTML = "";
+
+  const keyboardLocked = state.roundState !== "playing";
+
+  ALPHABET.forEach((letter) => {
+    const button = document.createElement("button");
+    const isStarter = state.starterLetters.has(letter);
+    const wasGuessed = state.guessedLetters.has(letter);
+
+    button.type = "button";
+    button.className = "key";
+    button.textContent = letter;
+    button.disabled = keyboardLocked || isStarter || wasGuessed;
+
+    if (isStarter) {
+      button.classList.add("prefilled");
+    } else if (wasGuessed) {
+      button.classList.add(state.currentWord.includes(letter) ? "correct" : "wrong");
+    }
+
+    button.addEventListener("click", () => handleGuess(letter));
+    keyboard.appendChild(button);
+  });
+}
+
+function render() {
+  renderHeader();
+  renderWord();
+  renderHint();
+  renderHangman();
+  renderKeyboard();
+}
+
+window.addEventListener("keydown", (event) => {
+  if (/^[a-z]$/i.test(event.key)) {
+    handleGuess(event.key.toUpperCase());
+  }
+
+  if (event.key === "Enter" && !actionButton.classList.contains("hidden")) {
+    actionButton.click();
+  }
+});
+
+validateLevels();
+startLevel();
+</script>
+</body>
+</html>
