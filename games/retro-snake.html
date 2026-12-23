@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Retro Snake - Handheld LCD Edition</title>
+    <text y=%22.9em%22 font-size=%2290%22>🐍</text></svg>">
+  <style>
+    :root {
+      --bg-color: #0b0f17;
+      --chassis-body: #161b22;
+      --chassis-border: #30363d;
+      --chassis-shadow: rgba(0, 0, 0, 0.7);
+      --screen-bezel: #090d13;
+      --lcd-bg: #8ca770;
+      --lcd-dot-off: rgba(60, 75, 45, 0.12);
+      --lcd-pixel: #1c2b14;
+      --btn-color: #2d3748;
+      --btn-accent: #c53030;
+      --btn-download: #238636;
+      --font-pixel: "Courier New", Courier, monospace;
+    }
+
+    body.theme-brick {
+      --chassis-body: #d49e15;
+      --chassis-border: #b58209;
+      --btn-color: #3e2723;
+      --btn-accent: #b71c1c;
+    }
+    body.theme-gameboy {
+      --chassis-body: #8a8e97;
+      --chassis-border: #6d727b;
+      --lcd-bg: #869a28;
+      --lcd-pixel: #1a2504;
+      --btn-color: #7b1842;
+      --btn-accent: #4a0d26;
+    }
+    body.theme-cyber {
+      --chassis-body: #07232e;
+      --chassis-border: #00d2eb;
+      --lcd-bg: #003640;
+      --lcd-dot-off: rgba(0, 210, 235, 0.08);
+      --lcd-pixel: #00ffd5;
+      --btn-color: #007785;
+      --btn-accent: #ff007f;
+    }
+    body.theme-crimson {
+      --chassis-body: #701414;
+      --chassis-border: #8e1a1a;
+      --btn-color: #1a202c;
+      --btn-accent: #9b2c2c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: var(--font-pixel);
+      color: #f0f6fc;
+      padding: 12px;
+    }
+
+    .console-wrapper {
+      width: 100%;
+      max-width: 390px;
+      background: var(--chassis-body);
+      border: 4px solid var(--chassis-border);
+      border-radius: 30px;
+      padding: 16px;
+      box-shadow: 0 18px 40px var(--chassis-shadow), inset 0 2px 5px rgba(255,255,255,0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* Top Utility Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Download APK Button */
+    .apk-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--btn-download);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 5px 9px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      transition: transform 0.1s, background 0.15s;
+      cursor: pointer;
+    }
+    .apk-download-btn:hover {
+      background: #2ea043;
+    }
+    .apk-download-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      color: #fff;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Screen Area */
+    .screen-bezel {
+      background: var(--screen-bezel);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.85);
+      border: 2px solid rgba(255,255,255,0.06);
+    }
+    .lcd-screen {
+      background: var(--lcd-bg);
+      border-radius: 6px;
+      padding: 8px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .lcd-hud {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--lcd-pixel);
+      letter-spacing: 1px;
+      padding: 0 2px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      background: transparent;
+      image-rendering: pixelated;
+    }
+
+    /* Controller Panel */
+    .controls-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px 2px 4px;
+    }
+
+    /* Cross D-Pad */
+    .dpad-cross {
+      display: grid;
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(3, 40px);
+      gap: 3px;
+    }
+    .dpad-btn {
+      background: var(--btn-color);
+      border: 2px solid rgba(255,255,255,0.12);
+      border-radius: 6px;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45);
+      touch-action: manipulation;
+    }
+    .dpad-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    }
+    .dpad-btn.up { grid-column: 2; grid-row: 1; }
+    .dpad-btn.left { grid-column: 1; grid-row: 2; }
+    .dpad-btn.center { grid-column: 2; grid-row: 2; background: rgba(0,0,0,0.25); border: none; box-shadow: none; pointer-events: none; }
+    .dpad-btn.right { grid-column: 3; grid-row: 2; }
+    .dpad-btn.down { grid-column: 2; grid-row: 3; }
+
+    /* Disc D-Pad */
+    .dpad-disc {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: var(--btn-color);
+      box-shadow: 0 5px 0 rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.2);
+      border: 3px solid rgba(255,255,255,0.12);
+      display: none;
+    }
+    .disc-btn {
+      position: absolute;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.7);
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 42px;
+      height: 42px;
+      touch-action: manipulation;
+    }
+    .disc-btn.up { top: 0; left: 42px; }
+    .disc-btn.down { bottom: 0; left: 42px; }
+    .disc-btn.left { left: 0; top: 42px; }
+    .disc-btn.right { right: 0; top: 42px; }
+
+    /* Action Buttons */
+    .action-buttons {
+      display: flex;
+      gap: 14px;
+      transform: rotate(-15deg);
+      margin-right: 6px;
+    }
+    .act-btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .act-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--btn-accent);
+      border: 2px solid rgba(255,255,255,0.22);
+      color: #fff;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+      touch-action: manipulation;
+    }
+    .act-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+    }
+    .act-label {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      opacity: 0.65;
+    }
+
+    .space-bar-hint {
+      text-align: center;
+      font-size: 10px;
+      opacity: 0.55;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    /* Bottom External Download Banner */
+    .download-card-footer {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 8px 16px;
+      max-width: 390px;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .download-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .download-info-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #e6edf3;
+    }
+    .download-info-desc {
+      font-size: 10px;
+      color: #8b949e;
+    }
+
+    /* Settings Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal.active { display: flex; }
+    .modal-card {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 340px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 10px;
+    }
+    select, button.close-btn {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    select { max-width: 155px; }
+    button.close-btn {
+      margin-top: 6px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 900;
+      border: none;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body class="theme-stealth">
+
+  <div class="console-wrapper">
+    <!-- Top Utility Bar -->
+    <div class="top-bar">
+      <span class="brand-title">RETRO SNAKE</span>
+      <div class="top-controls">
+          <button id="soundBtn" class="icon-btn" title="Toggle Sound">🔊</button>
+        <button id="vibrateBtn" class="icon-btn" title="Toggle Vibration">📳</button>
+        <button id="settingsBtn" class="icon-btn" title="Game Settings">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Retro LCD Display -->
+    <div class="screen-bezel">
+      <div class="lcd-screen">
+        <div class="lcd-hud">
+          <span id="hudHi">HI: 0</span>
+          <span id="hudLvl">LVL: 1</span>
+          <span id="hudScore">PTS: 0</span>
+        </div>
+        <canvas id="lcdCanvas" width="300" height="390"></canvas>
+      </div>
+    </div>
+
+    <!-- Handheld Controller Panel -->
+    <div class="controls-panel">
+      <!-- Cross D-Pad -->
+      <div id="dpadCross" class="dpad-cross">
+        <button class="dpad-btn up" onpointerdown="handleInput('UP')">▲</button>
+        <button class="dpad-btn left" onpointerdown="handleInput('LEFT')">◀</button>
+        <div class="dpad-btn center"></div>
+        <button class="dpad-btn right" onpointerdown="handleInput('RIGHT')">▶</button>
+        <button class="dpad-btn down" onpointerdown="handleInput('DOWN')">▼</button>
+      </div>
+
+      <!-- Disc D-Pad -->
+      <div id="dpadDisc" class="dpad-disc">
+        <button class="disc-btn up" onpointerdown="handleInput('UP')">▲</button>
+        <button class="disc-btn left" onpointerdown="handleInput('LEFT')">◀</button>
+        <button class="disc-btn right" onpointerdown="handleInput('RIGHT')">▶</button>
+        <button class="disc-btn down" onpointerdown="handleInput('DOWN')">▼</button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <div class="act-btn-wrap">
+          <button id="btnB" class="act-btn" style="background:#0284c7" onpointerdown="handleBButton()">B</button>
+          <span class="act-label">PAUSE</span>
+        </div>
+        <div class="act-btn-wrap">
+          <button id="btnA" class="act-btn" onpointerdown="handleAButton()">A</button>
+          <span class="act-label">START</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-bar-hint">[ SPACE: START / PAUSE / RESTART ]</div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>⚙️ GAME SETTINGS</span>
+        <span style="font-size:12px; cursor:pointer" onclick="toggleSettingsModal()">✕</span>
+      </div>
+
+      <div class="setting-row">
+        <span>Chassis Theme</span>
+        <select id="optTheme" onchange="applyAllSettings()">
+          <option value="theme-stealth">Stealth Black</option>
+          <option value="theme-brick">Brick Yellow</option>
+          <option value="theme-gameboy">GameBoy Classic</option>
+          <option value="theme-cyber">Cyber Neon</option>
+          <option value="theme-crimson">Pocket Crimson</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Snake Skin</span>
+        <select id="optSkin" onchange="applyAllSettings()">
+          <option value="MATRIX">Dot Matrix</option>
+          <option value="STRIPED">Segment Striped</option>
+          <option value="CHEVRON">Chevron Arrow</option>
+          <option value="CATERPILLAR">Caterpillar</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Maze Obstacles</span>
+        <select id="optMaze" onchange="applyAllSettings()">
+          <option value="OPEN">Open Arena</option>
+          <option value="CENTER">Center Blocks</option>
+          <option value="CORRIDORS">Corridors</option>
+          <option value="GATES">Four Gates</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Wall Mode</span>
+        <select id="optWall" onchange="applyAllSettings()">
+          <option value="SOLID">Solid Walls</option>
+          <option value="PASS">Wrap Around</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Grid Density</span>
+        <select id="optGrid" onchange="applyAllSettings()">
+          <option value="20x26">Standard (20×26)</option>
+          <option value="16x22">Pocket (16×22)</option>
+          <option value="24x32">High-Density (24×32)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>D-Pad Controller</span>
+        <select id="optDPad" onchange="applyAllSettings()">
+          <option value="CROSS">Cross-Pad (+)</option>
+          <option value="DISC">Circular Disc (O)</option>
+        </select>
+      </div>
+
+      <button class="close-btn" onclick="toggleSettingsModal()">SAVE & RESUME</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       8-Bit Web Audio Synthesizer
+       ========================================================= */
+    class RetroSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem('retro_sound_muted') === 'true';
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playTone(freq, durationMs, volume = 0.15) {
+        if (this.muted) return;
+        this.init();
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + (durationMs / 1000));
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + (durationMs / 1000));
+        } catch(e) {}
+      }
+      playClick() { this.playTone(880, 20, 0.1); }
+      playEat() {
+        this.playTone(587.33, 30, 0.15);
+        setTimeout(() => this.playTone(880.0, 40, 0.15), 35);
+      }
+      playBonus() {
+        [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 30, 0.18), i * 30);
+        });
+      }
+      playDie() {
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => this.playTone(440 - (i * 65), 30, 0.2), i * 30);
+        }
+      }
+      playLevelUp() {
+        [440.0, 554.37, 659.25, 880.0].forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 35, 0.2), i * 35);
+        });
+      }
+    }
+
+    const sound = new RetroSoundEngine();
+
+    /* =========================================================
+       Haptics Helper
+       ========================================================= */
+    let vibrateEnabled = localStorage.getItem('retro_vibrate_enabled') !== 'false';
+    function triggerHaptic(ms = 20) {
+      if (vibrateEnabled && navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch(e) {}
+      }
+    }
+
+    /* =========================================================
+       Game Configuration & State
+       ========================================================= */
+    let gridW = 20;
+    let gridH = 26;
+    let wallMode = localStorage.getItem('retro_wall_mode') || 'SOLID';
+    let snakeSkin = localStorage.getItem('retro_snake_skin') || 'MATRIX';
+    let mazeType = localStorage.getItem('retro_maze_type') || 'OPEN';
+    let dpadStyle = localStorage.getItem('retro_dpad_style') || 'CROSS';
+    let currentTheme = localStorage.getItem('retro_theme') || 'theme-stealth';
+
+    let snake = [{x: 10, y: 18}, {x: 10, y: 19}, {x: 10, y: 20}];
+    let direction = 'UP';
+    let inputQueue = [];
+    let obstacles = [];
+    let food = {x: 10, y: 7};
+    let bonusFood = null;
+    let bonusTimer = 0;
+    let score = 0;
+    let level = 1;
+    let applesEaten = 0;
+    let isGameOver = false;
+    let isPaused = false;
+    let isStarted = false;
+    let highScore = parseInt(localStorage.getItem('retro_snake_hi') || '0', 10);
+
+    let gameLoopTimeout = null;
+
+    const canvas = document.getElementById('lcdCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Generate Maze Obstacles
+    function generateObstacles(type, w, h) {
+      const list = [];
+      if (type === 'CENTER') {
+        const cx = Math.floor(w / 2);
+        const cy = Math.floor(h / 2);
+        for (let x = cx - 2; x <= cx + 2; x++) {
+          for (let y = cy - 2; y <= cy + 2; y++) {
+            if (x === cx - 2 || x === cx + 2 || y === cy - 2 || y === cy + 2) {
+              list.push({x, y});
+            }
+          }
+        }
+      } else if (type === 'CORRIDORS') {
+        const topY = Math.floor(h * 0.28);
+        const botY = Math.floor(h * 0.72);
+        for (let x = 3; x < w - 3; x++) {
+          if (x !== Math.floor(w / 2)) {
+            list.push({x, y: topY});
+            list.push({x, y: botY});
+          }
+        }
+      } else if (type === 'GATES') {
+        const leftX = Math.floor(w * 0.25);
+        const rightX = Math.floor(w * 0.75);
+        const topY = Math.floor(h * 0.3);
+        const botY = Math.floor(h * 0.7);
+        for (let y = 2; y < topY; y++) { list.push({x: leftX, y}); list.push({x: rightX, y}); }
+        for (let y = botY; y < h - 2; y++) { list.push({x: leftX, y}); list.push({x: rightX, y}); }
+      }
+      return list;
+    }
+
+    // Safe Spawn Calculation (Obstacle-Free)
+    function getSafeSpawnPositions(w, h, obsList) {
+      let startX = Math.floor(w / 2);
+      let startY = (mazeType === 'CENTER') ? Math.floor((h * 3) / 4) : Math.floor(h / 2);
+
+      const collides = (x, y) => obsList.some(o => o.x === x && (o.y === y || o.y === y + 1 || o.y === y + 2));
+      if (collides(startX, startY)) {
+        startY = h - 4;
+      }
+      return [
+        {x: startX, y: startY},
+        {x: startX, y: startY + 1},
+        {x: startX, y: startY + 2}
+      ];
+    }
+
+    function updateHUD() {
+      document.getElementById('hudHi').innerText = `HI: ${highScore}`;
+      document.getElementById('hudLvl').innerText = `LVL: ${level}`;
+      document.getElementById('hudScore').innerText = `PTS: ${score}`;
+    }
+
+    function calculateTickInterval() {
+      return Math.max(70, 180 - (level - 1) * 12);
+    }
+
+    function spawnFood() {
+      let valid = false;
+      let pos = {x: 0, y: 0};
+      while (!valid) {
+        pos = {
+          x: Math.floor(Math.random() * gridW),
+          y: Math.floor(Math.random() * gridH)
+        };
+        const onSnake = snake.some(s => s.x === pos.x && s.y === pos.y);
+        const onObstacle = obstacles.some(o => o.x === pos.x && o.y === pos.y);
+        valid = !onSnake && !onObstacle;
+      }
+      return pos;
+    }
+
+    function spawnBonusFood() {
+      if (Math.random() < 0.35 && !bonusFood) {
+        bonusFood = spawnFood();
+        bonusTimer = 45;
+      }
+    }
+
+    /* Input Handlers */
+    function handleSpaceBar() {
+      sound.init();
+      if (!isStarted || isGameOver) {
+        startOrRestart();
+      } else {
+        togglePause();
+      }
+    }
+
+    function handleAButton() {
+      sound.init();
+      triggerHaptic(25);
+      startOrRestart();
+    }
+
+    function handleBButton() {
+      sound.init();
+      triggerHaptic(20);
+      togglePause();
+    }
+
+    function startOrRestart() {
+      sound.playClick();
+      obstacles = generateObstacles(mazeType, gridW, gridH);
+      snake = getSafeSpawnPositions(gridW, gridH, obstacles);
+      direction = 'UP';
+      inputQueue = [];
+      score = 0;
+      level = 1;
+      applesEaten = 0;
+      isGameOver = false;
+      isPaused = false;
+      isStarted = true;
+      bonusFood = null;
+      food = spawnFood();
+      updateHUD();
+
+      if (gameLoopTimeout) clearTimeout(gameLoopTimeout);
+      gameLoop();
+    }
+
+    function togglePause() {
+      if (!isStarted || isGameOver) return;
+      sound.playClick();
+      isPaused = !isPaused;
+      if (!isPaused) gameLoop();
+      draw();
+    }
+
+    function handleInput(newDir) {
+      sound.init();
+      triggerHaptic(15);
+      const opposites = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
+      if (inputQueue.length < 2) {
+        inputQueue.push(newDir);
+      }
+      sound.playClick();
+    }
+
+    /* Main Game Loop */
+    function gameLoop() {
+      if (isGameOver || isPaused || !isStarted) {
+        draw();
+        return;
+      }
+
+      while (inputQueue.length > 0) {
+        const next = inputQueue.shift();
+        const opposites = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
+        if (opposites[next] !== direction && next !== direction) {
+          direction = next;
+          break;
+        }
+      }
+
+      const head = snake[0];
+      let nextX = head.x;
+      let nextY = head.y;
+
+      if (direction === 'UP') nextY--;
+      if (direction === 'DOWN') nextY++;
+      if (direction === 'LEFT') nextX--;
+      if (direction === 'RIGHT') nextX++;
+
+      // Wall handling
+      if (wallMode === 'PASS') {
+        if (nextX < 0) nextX = gridW - 1;
+        if (nextX >= gridW) nextX = 0;
+        if (nextY < 0) nextY = gridH - 1;
+        if (nextY >= gridH) nextY = 0;
+      } else {
+        if (nextX < 0 || nextX >= gridW || nextY < 0 || nextY >= gridH) {
+          triggerGameOver();
+          return;
+        }
+      }
+
+      // Obstacle collision
+      if (obstacles.some(o => o.x === nextX && o.y === nextY)) {
+        triggerGameOver();
+        return;
+      }
+
+      // Self collision
+      if (snake.some(s => s.x === nextX && s.y === nextY)) {
+        triggerGameOver();
+        return;
+      }
+
+      const newHead = {x: nextX, y: nextY};
+      snake.unshift(newHead);
+
+      // Food Eaten
+      if (nextX === food.x && nextY === food.y) {
+        score += 10 * level;
+        applesEaten++;
+        sound.playEat();
+        triggerHaptic(30);
+        if (applesEaten % 5 === 0 && level < 10) {
+          level++;
+          sound.playLevelUp();
+        }
+        food = spawnFood();
+        spawnBonusFood();
+      } else if (bonusFood && nextX === bonusFood.x && nextY === bonusFood.y) {
+        score += 50 * level;
+        sound.playBonus();
+        triggerHaptic(45);
+        bonusFood = null;
+      } else {
+        snake.pop();
+      }
+
+      if (bonusFood) {
+        bonusTimer--;
+        if (bonusTimer <= 0) bonusFood = null;
+      }
+
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('retro_snake_hi', highScore);
+      }
+
+      updateHUD();
+      draw();
+      gameLoopTimeout = setTimeout(gameLoop, calculateTickInterval());
+    }
+
+    function triggerGameOver() {
+      isGameOver = true;
+      sound.playDie();
+      triggerHaptic(120);
+      draw();
+    }
+
+    /* =========================================================
+       LCD Dot Matrix Rendering Engine
+       ========================================================= */
+    function draw() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cellW = w / gridW;
+      const cellH = h / gridH;
+      const spacing = 1;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const computed = getComputedStyle(document.body);
+      const dotOff = computed.getPropertyValue('--lcd-dot-off').trim() || 'rgba(0,0,0,0.06)';
+      const pixelColor = computed.getPropertyValue('--lcd-pixel').trim() || '#1c2b14';
+      const bgColor = computed.getPropertyValue('--lcd-bg').trim() || '#8ca770';
+
+      // 1. Inactive LCD Matrix Grid Dots
+      for (let x = 0; x < gridW; x++) {
+        for (let y = 0; y < gridH; y++) {
+          ctx.fillStyle = dotOff;
+          ctx.fillRect(x * cellW + spacing, y * cellH + spacing, cellW - spacing * 2, cellH - spacing * 2);
+        }
+      }
+
+      // 2. Obstacles
+      obstacles.forEach(o => {
+        ctx.fillStyle = pixelColor;
+        ctx.fillRect(o.x * cellW + spacing, o.y * cellH + spacing, cellW - spacing * 2, cellH - spacing * 2);
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(o.x * cellW + cellW * 0.35, o.y * cellH + spacing, cellW * 0.3, cellH - spacing * 2);
+        ctx.fillRect(o.x * cellW + spacing, o.y * cellH + cellH * 0.35, cellW - spacing * 2, cellH * 0.3);
+      });
+
+      // 3. Normal Food
+      ctx.fillStyle = pixelColor;
+      ctx.fillRect(food.x * cellW + spacing, food.y * cellH + spacing, cellW - spacing * 2, cellH - spacing * 2);
+      ctx.clearRect(food.x * cellW + cellW/3, food.y * cellH + cellH/3, cellW/3, cellH/3);
+
+      // 4. Bonus Golden Apple
+      if (bonusFood) {
+        ctx.fillStyle = pixelColor;
+        ctx.beginPath();
+        ctx.arc(bonusFood.x * cellW + cellW/2, bonusFood.y * cellH + cellH/2, cellW/2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(bonusFood.x * cellW + cellW/2.5, bonusFood.y * cellH + cellH/2.5, cellW/5, cellH/5);
+      }
+
+      // 5. Snake (Active Body Only)
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = pixelColor;
+        const isHead = idx === 0;
+        const sx = seg.x * cellW + spacing;
+        const sy = seg.y * cellH + spacing;
+        const sw = cellW - spacing * 2;
+        const sh = cellH - spacing * 2;
+
+        if (snakeSkin === 'CATERPILLAR') {
+          ctx.beginPath();
+          ctx.arc(seg.x * cellW + cellW/2, seg.y * cellH + cellH/2, sw/2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (snakeSkin === 'STRIPED') {
+          ctx.fillRect(sx, sy, sw, sh);
+          if (idx % 2 === 1) {
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(sx + sw*0.3, sy, sw*0.4, sh);
+          }
+        } else if (snakeSkin === 'CHEVRON') {
+          ctx.fillRect(sx, sy, sw, sh);
+          ctx.fillStyle = bgColor;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + sw/2, sy + sh/2);
+          ctx.lineTo(sx, sy + sh);
+          ctx.fill();
+        } else {
+          ctx.fillRect(sx, sy, sw, sh);
+        }
+
+        if (isHead) {
+          ctx.fillStyle = bgColor;
+          ctx.fillRect(seg.x * cellW + cellW/3, seg.y * cellH + cellH/3, cellW/3, cellH/3);
+        }
+      });
+
+      // 6. Overlay Banners
+      if (!isStarted) {
+        drawCenterBanner('PRESS SPACE / A TO PLAY');
+      } else if (isGameOver) {
+        drawCenterBanner('GAME OVER');
+      } else if (isPaused) {
+        drawCenterBanner('PAUSED');
+      }
+    }
+
+    function drawCenterBanner(text) {
+      const computed = getComputedStyle(document.body);
+      const pixelColor = computed.getPropertyValue('--lcd-pixel').trim() || '#1c2b14';
+      const bgColor = computed.getPropertyValue('--lcd-bg').trim() || '#8ca770';
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(canvas.width/2 - 105, canvas.height/2 - 18, 210, 36);
+      ctx.strokeStyle = pixelColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(canvas.width/2 - 105, canvas.height/2 - 18, 210, 36);
+
+      ctx.fillStyle = pixelColor;
+      ctx.font = '900 12px "Courier New", Courier, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width/2, canvas.height/2);
+    }
+
+    /* =========================================================
+       Keyboard & Controls Listeners
+       ========================================================= */
+    window.addEventListener('keydown', e => {
+      sound.init();
+      if (['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); handleInput('UP'); }
+      if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); handleInput('DOWN'); }
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); handleInput('LEFT'); }
+      if (['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); handleInput('RIGHT'); }
+      if (e.code === 'Space') { e.preventDefault(); handleSpaceBar(); }
+      if (e.code === 'Enter') { e.preventDefault(); handleAButton(); }
+      if (e.code === 'KeyP') { e.preventDefault(); handleBButton(); }
+    });
+
+    // Sound Button
+    const soundBtn = document.getElementById('soundBtn');
+    soundBtn.onclick = () => {
+      sound.muted = !sound.muted;
+      localStorage.setItem('retro_sound_muted', sound.muted);
+      soundBtn.innerText = sound.muted ? '🔇' : '🔊';
+      if (!sound.muted) sound.playClick();
+    };
+    soundBtn.innerText = sound.muted ? '🔇' : '🔊';
+
+    // Vibrate Button
+    const vibrateBtn = document.getElementById('vibrateBtn');
+    vibrateBtn.onclick = () => {
+      vibrateEnabled = !vibrateEnabled;
+      localStorage.setItem('retro_vibrate_enabled', vibrateEnabled);
+      vibrateBtn.innerText = vibrateEnabled ? '📳' : '📴';
+      if (vibrateEnabled) triggerHaptic(30);
+    };
+    vibrateBtn.innerText = vibrateEnabled ? '📳' : '📴';
+
+    // Settings Modal
+    function toggleSettingsModal() {
+      document.getElementById('settingsModal').classList.toggle('active');
+    }
+    document.getElementById('settingsBtn').onclick = toggleSettingsModal;
+
+    function applyAllSettings() {
+      currentTheme = document.getElementById('optTheme').value;
+      snakeSkin = document.getElementById('optSkin').value;
+      mazeType = document.getElementById('optMaze').value;
+      wallMode = document.getElementById('optWall').value;
+      dpadStyle = document.getElementById('optDPad').value;
+
+      const g = document.getElementById('optGrid').value.split('x');
+      gridW = parseInt(g[0], 10);
+      gridH = parseInt(g[1], 10);
+
+      localStorage.setItem('retro_theme', currentTheme);
+      localStorage.setItem('retro_snake_skin', snakeSkin);
+      localStorage.setItem('retro_maze_type', mazeType);
+      localStorage.setItem('retro_wall_mode', wallMode);
+      localStorage.setItem('retro_dpad_style', dpadStyle);
+
+      document.body.className = currentTheme;
+      document.getElementById('dpadCross').style.display = dpadStyle === 'CROSS' ? 'grid' : 'none';
+      document.getElementById('dpadDisc').style.display = dpadStyle === 'DISC' ? 'block' : 'none';
+
+      obstacles = generateObstacles(mazeType, gridW, gridH);
+
+      if (!isStarted || isGameOver) {
+        snake = getSafeSpawnPositions(gridW, gridH, obstacles);
+        food = spawnFood();
+      }
+      draw();
+    }
+
+    function loadSavedSettingsIntoUI() {
+      document.getElementById('optTheme').value = currentTheme;
+      document.getElementById('optSkin').value = snakeSkin;
+      document.getElementById('optMaze').value = mazeType;
+      document.getElementById('optWall').value = wallMode;
+      document.getElementById('optDPad').value = dpadStyle;
+      applyAllSettings();
+    }
+
+    // Initialize Game on Load
+    localStorage.removeItem('retro_snake_best_run');
+    localStorage.removeItem('retro_ghost_enabled');
+    loadSavedSettingsIntoUI();
+    updateHUD();
+    draw();
+  </script>
+</body>
+</html>
