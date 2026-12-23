@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Lights</title>
+  <meta name="description" content="A calm puzzle game: switch off every light in town before bedtime. 30 streets, no ads, no sign-up.">
+  <meta property="og:title" content="Night Lights">
+  <meta property="og:description" content="A calm puzzle game: switch off every light in town before bedtime. 30 streets, no ads, no sign-up.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070e1f">
+  
+  <style>
+:root {
+  --bg: #f4f3fb;
+  --surface: #ffffff;
+  --text: #191733;
+  --muted: #5e5c7a;
+  --border: #dddaee;
+  --accent: #6b46e5;
+  --accent-text: #ffffff;
+  --accent-soft: #eee9ff;
+  --danger: #c53030;
+  --ok: #18794e;
+  --ok-soft: #e3f6ec;
+  --warn: #9a4a12;
+  --warn-soft: #fff0e6;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #070e1f;
+    --surface: #0e1830;
+    --text: #eef1ff;
+    --muted: #9ea8cf;
+    --border: #22305a;
+    --accent: #9d82ff;
+    --accent-text: #0a0f22;
+    --accent-soft: #241d4d;
+    --danger: #ff7b7b;
+    --ok: #5fd39a;
+    --ok-soft: #12302a;
+    --warn: #ffb68f;
+    --warn-soft: #33201c;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.ghost { background: transparent; }
+button.icon { padding: 4px 9px; font-size: 18px; line-height: 1; background: transparent; border-color: transparent; color: var(--muted); }
+button.icon:hover { color: var(--danger); border-color: var(--border); }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand strong { display: block; font-size: 17px; }
+.tagline { color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions select { width: auto; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; background: var(--surface); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px 18px;
+}
+.card h2 { font-size: 15px; margin: 0 0 12px; }
+.card h2 small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.hint { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.grid .wide { grid-column: 1 / -1; }
+
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+label.inline { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+
+input, select, textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: var(--bg);
+  font-size: 14px;
+}
+textarea { resize: vertical; min-height: 70px; }
+input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--accent); }
+input[type="range"] { padding: 0; border: 0; background: transparent; accent-color: var(--accent); height: 28px; }
+input[type="color"] { padding: 2px; height: 36px; cursor: pointer; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+dialog {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px 22px;
+  width: min(560px, calc(100vw - 32px));
+}
+dialog::backdrop { background: rgba(7, 14, 31, .55); }
+dialog h2 { margin: 0 0 14px; font-size: 18px; }
+dialog .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+dialog .buttons .left { margin-right: auto; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.site-footer { padding: 8px 24px 28px; color: var(--muted); font-size: 13px; text-align: center; }
+.site-footer a { color: var(--accent); }
+
+@media (max-width: 600px) {
+  .topbar { padding: 10px 16px; }
+}
+
+/* ---------- always night ---------- */
+
+:root {
+  --bg: #070e1f;
+  --surface: #0e1830;
+  --text: #eef1ff;
+  --muted: #9ea8cf;
+  --border: #24335f;
+  --accent: #9d82ff;
+  --accent-text: #0a0f22;
+  --accent-soft: #241d4d;
+  --light: #ffd56b;
+  --light-hot: #fff1b8;
+  --dark-window: #131d3d;
+  color-scheme: dark;
+}
+
+body { min-height: 100vh; background: linear-gradient(180deg, #050a18 0%, #0b1430 55%, #1a1450 100%); background-attachment: fixed; overflow-x: hidden; }
+.sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.sky .twinkle { animation: twinkle 3.2s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .15; } to { opacity: .9; } }
+body.asleep .far-light { opacity: 0; transition: opacity 1.2s; }
+.topbar, .game, .site-footer { position: relative; z-index: 1; }
+.topbar { background: rgba(10, 17, 40, .75); backdrop-filter: blur(8px); }
+.site-footer { color: #8d97bf; }
+
+/* ---------- game ---------- */
+
+.game { --w: min(100%, 560px, max(300px, calc((100vh - 330px) * .78))); display: grid; justify-items: center; padding: 22px 16px 10px; }
+
+.hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 30px; width: min(100%, 560px); margin-bottom: 16px; }
+.street { color: var(--accent); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.level-title h1 { margin: 2px 0 0; font-size: 28px; letter-spacing: -0.01em; }
+.counters { display: flex; gap: 10px; margin: 0; }
+.counters div { background: rgba(14, 24, 48, .8); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; min-width: 70px; text-align: center; }
+.counters dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.counters dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.building-wrap { position: relative; width: var(--w); }
+.roof { height: 26px; margin: 0 6%; background: #1a2550; clip-path: polygon(4% 100%, 50% 0, 96% 100%); }
+.board {
+  --size: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 14px);
+  padding: clamp(14px, 3.5vw, 26px);
+  background: linear-gradient(180deg, #1c2858, #141d42);
+  border: 1px solid #2c3a72;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 30px 80px rgba(107, 70, 229, .25), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.door { width: 16%; height: 30px; margin: 0 auto; background: #0d1430; border: 1px solid #2c3a72; border-top: 0; border-radius: 0 0 4px 4px; }
+
+.win-cell {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border-radius: 6px 6px 3px 3px;
+  border: 2px solid #2e3d78;
+  background: var(--dark-window);
+  cursor: pointer;
+  transition: background .25s, box-shadow .25s, border-color .25s;
+}
+.win-cell:hover { border-color: var(--accent); }
+.win-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pane { position: absolute; inset: 14% 12%; border-radius: 3px; background:
+  linear-gradient(90deg, transparent calc(50% - 1px), rgba(0, 0, 0, .35) calc(50% - 1px), rgba(0, 0, 0, .35) calc(50% + 1px), transparent calc(50% + 1px)),
+  linear-gradient(0deg, transparent calc(50% - 1px), rgba(0, 0, 0, .35) calc(50% - 1px), rgba(0, 0, 0, .35) calc(50% + 1px), transparent calc(50% + 1px)); }
+.win-cell.on {
+  background: radial-gradient(circle at 50% 40%, var(--light-hot), var(--light) 60%, #f0a63a);
+  border-color: #ffcf6a;
+  box-shadow: 0 0 22px rgba(255, 200, 90, .55), 0 0 4px rgba(255, 230, 160, .9);
+}
+.win-cell.flip { animation: flip .28s ease-out; }
+@keyframes flip { 0% { transform: scale(.88); } 100% { transform: scale(1); } }
+.win-cell.hint::after {
+  content: ''; position: absolute; inset: -7px; border-radius: 9px; border: 3px solid var(--accent);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse { from { opacity: .35; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+
+.controls { display: flex; gap: 10px; margin-top: 22px; }
+.controls button { min-width: 96px; background: rgba(14, 24, 48, .85); }
+.stars-line { text-shadow: 0 1px 6px #070e1f, 0 0 2px #070e1f; color: var(--muted); font-size: 14px; min-height: 1.4em; margin: 12px 0 0; letter-spacing: .02em; }
+
+/* ---------- dialogs ---------- */
+
+dialog { background: #0e1830; }
+.center { justify-content: center !important; }
+.win { text-align: center; width: min(420px, calc(100vw - 32px)); }
+.win h2 { font-size: 24px; }
+.moon-big { width: 64px; height: 64px; margin: 4px auto 10px; border-radius: 50%; box-shadow: -14px 6px 0 0 #fff3cf; transform: translateX(8px); }
+.win-stars { font-size: 34px; letter-spacing: .15em; color: var(--light); margin: 0; }
+.level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; max-height: 60vh; overflow: auto; padding: 2px; }
+.lvl { flex-direction: column; gap: 0; padding: 8px 4px; }
+.lvl strong { font-size: 18px; }
+.lvl span { font-size: 12px; color: var(--light); min-height: 16px; letter-spacing: .1em; }
+.lvl small { font-size: 11px; color: var(--muted); }
+.lvl.current { border-color: var(--accent); background: var(--accent-soft); }
+.level-grid .wide { grid-column: 1 / -1; }
+
+@media (max-width: 600px) {
+  .game { --w: min(100%, max(260px, calc((100svh - 380px) * .8))); }
+  .hud { flex-direction: column; align-items: flex-start; }
+  .level-title h1 { font-size: 24px; }
+  .controls button { min-width: 0; }
+}
+
+</style>
+</head>
+<body>
+  <svg class="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="moon-glow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d6b" stop-opacity="0"/><stop offset="1" stop-color="#6b46e5" stop-opacity=".35"/></linearGradient>
+    </defs>
+    <g id="stars"></g>
+    <circle cx="1310" cy="150" r="120" fill="url(#moon-glow)"/>
+    <mask id="crescent"><rect width="1600" height="900" fill="#fff"/><circle cx="1330" cy="138" r="42" fill="#000"/></mask>
+    <circle cx="1310" cy="150" r="46" fill="#fff3cf" mask="url(#crescent)"/>
+    <rect x="0" y="560" width="1600" height="340" fill="url(#haze)"/>
+    <g id="skyline" fill="#0a1128"></g>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzFhMTQ1MCIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iOCIgcj0iNCIgZmlsbD0iI2ZmZjNjZiIvPjxjaXJjbGUgY3g9IjI1LjYiIGN5PSI3IiByPSIzLjYiIGZpbGw9IiMxYTE0NTAiLz48cmVjdCB4PSI2IiB5PSIxMSIgd2lkdGg9IjE0IiBoZWlnaHQ9IjE3IiByeD0iMS41IiBmaWxsPSIjMmMzYTcyIi8+PHJlY3QgeD0iOC41IiB5PSIxNCIgd2lkdGg9IjMuNSIgaGVpZ2h0PSI0IiByeD0iLjgiIGZpbGw9IiNmZmQ1NmIiLz48cmVjdCB4PSIxNCIgeT0iMTQiIHdpZHRoPSIzLjUiIGhlaWdodD0iNCIgcng9Ii44IiBmaWxsPSIjMTMxZDNkIi8+PHJlY3QgeD0iOC41IiB5PSIyMC41IiB3aWR0aD0iMy41IiBoZWlnaHQ9IjQiIHJ4PSIuOCIgZmlsbD0iIzEzMWQzZCIvPjxyZWN0IHg9IjE0IiB5PSIyMC41IiB3aWR0aD0iMy41IiBoZWlnaHQ9IjQiIHJ4PSIuOCIgZmlsbD0iI2ZmZDU2YiIvPjwvc3ZnPgo=" alt="" width="28" height="28">
+      <div>
+        <strong data-i18n="appName">Night Lights</strong>
+        <span class="tagline" data-i18n="tagline">Switch off every light in town.</span>
+      </div>
+    </div>
+    <nav class="actions">
+      <button type="button" id="btn-levels" data-i18n="levels">Levels</button>
+      <button type="button" id="btn-help" data-i18n="howTo">How to play</button>
+      <button type="button" id="btn-sound" aria-pressed="true"></button>
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="nb">Norsk</option>
+      </select>
+    </nav>
+  </header>
+
+  <main class="game">
+    <div class="hud">
+      <div class="level-title">
+        <span id="street" class="street"></span>
+        <h1 id="level-name"></h1>
+      </div>
+      <dl class="counters">
+        <div><dt data-i18n="moves">Moves</dt><dd id="moves">0</dd></div>
+        <div><dt data-i18n="par">Goal</dt><dd id="par">0</dd></div>
+        <div><dt data-i18n="lit">Lights on</dt><dd id="lit">0</dd></div>
+      </dl>
+    </div>
+
+    <div class="building-wrap">
+      <div class="roof" aria-hidden="true"></div>
+      <div id="board" class="board" role="grid" aria-labelledby="level-name"></div>
+      <div class="door" aria-hidden="true"></div>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="btn-undo" data-i18n="undo">Undo</button>
+      <button type="button" id="btn-restart" data-i18n="restart">Restart</button>
+      <button type="button" id="btn-hint" data-i18n="hint">Hint</button>
+    </div>
+    <p id="stars-line" class="stars-line"></p>
+  </main>
+
+  <dialog id="dlg-win" class="win">
+    <div class="moon-big" aria-hidden="true"></div>
+    <h2 data-i18n="winTitle">The town is asleep</h2>
+    <p id="win-stars" class="win-stars"></p>
+    <p id="win-text"></p>
+    <div class="buttons center">
+      <button type="button" id="btn-again" data-i18n="again">Play again</button>
+      <button type="button" id="btn-next" class="primary" data-i18n="next">Next street</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-levels">
+    <h2 data-i18n="levels">Levels</h2>
+    <div id="level-grid" class="level-grid"></div>
+    <div class="buttons"><button type="button" class="primary" data-close data-i18n="close">Close</button></div>
+  </dialog>
+
+  <dialog id="dlg-help">
+    <h2 data-i18n="howTo">How to play</h2>
+    <p data-i18n="help1">It is late, and the town should be asleep. Switch off every light.</p>
+    <p data-i18n="help2">Tap a window to flip its light. The windows right above, below, left and right of it flip too.</p>
+    <p data-i18n="help3">Finish in as few moves as the goal to get three moons. Stuck? A hint shows a window worth tapping, but then two moons is the most you can get.</p>
+    <p class="hint" data-i18n="help4">Keyboard: arrow keys to move, Enter or Space to tap, U to undo.</p>
+    <div class="buttons"><button type="button" class="primary" data-close data-i18n="play">Play</button></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <span data-i18n="privacy">No ads, no account and no tracking. Your progress stays in this browser.</span></span>
+  </footer>
+
+  <script>
+(()=>{var a=(e,t=document)=>t.querySelector(e),L=(e,t=document)=>[...t.querySelectorAll(e)];function M(e){return String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t])}function j(){return(navigator.language||"").toLowerCase().match(/^(nb|nn|no)/)?"nb":"en"}var x={en:{appName:"Night Lights",tagline:"Switch off every light in town.",levels:"Levels",howTo:"How to play",soundOn:"Sound on",soundOff:"Sound off",moves:"Moves",par:"Goal",lit:"Lights on",undo:"Undo",restart:"Restart",hint:"Hint",levelName:"Level {n}",names:"Moon Lane,Owl Street,Lantern Row,Quiet Road,Harbour Walk,Baker Street,Willow Way,Clock Square,Chimney Hill,Starlight Avenue,Fox Corner,Bell Tower Lane,Mill Road,Riverside,Cobble Court,Pine Street,Garden Row,Station Road,Copper Lane,Lighthouse Point,Market Square,Maple Avenue,Old Bridge,Kite Hill,Velvet Street,Ferry Lane,Night Market,Comet Close,Aurora Heights,Kodeby Main Street",winTitle:"The town is asleep",winText:"You did it in {moves} moves. The goal was {par}.",winBest:"New best for this street!",again:"Play again",next:"Next street",close:"Close",play:"Play",best:"Best: {stars}",notYet:"Not solved yet",hintUsed:"Hint used: two moons at most",help1:"It is late, and the town should be asleep. Switch off every light.",help2:"Tap a window to flip its light. The windows right above, below, left and right of it flip too.",help3:"Finish in as few moves as the goal to get three moons. Stuck? A hint shows a window worth tapping, but then two moons is the most you can get.",help4:"Keyboard: arrow keys to move, Enter or Space to tap, U to undo.",privacy:"No ads, no account and no tracking. Your progress stays in this browser.",madeBy:"A small game by the Kodeby team.",source:"Source code",window:"Window, row {r}, column {c}, {state}",on:"light on",off:"light off",locked:"Locked",bonus:"Bonus streets never end. Keep going after level 30."},nb:{appName:"Nattlys",tagline:"Slukk alle lysene i byen.",levels:"Brett",howTo:"Slik spiller du",soundOn:"Lyd p\xE5",soundOff:"Lyd av",moves:"Trekk",par:"M\xE5l",lit:"Lys p\xE5",undo:"Angre",restart:"Start p\xE5 nytt",hint:"Hint",levelName:"Brett {n}",names:"M\xE5nestien,Uglegata,Lyktegata,Stilleveien,Havnepromenaden,Bakergata,Pileveien,Klokketorget,Pipebakken,Stjerneall\xE9,Revehj\xF8rnet,Klokket\xE5rnveien,M\xF8llebakken,Elvekanten,Brosteinsg\xE5rden,Furugata,Hagerekka,Stasjonsveien,Kobbergata,Fyrlykta,Torget,L\xF8nneall\xE9,Gamlebrua,Dragebakken,Fl\xF8yelsgata,Fergeveien,Nattmarkedet,Kometveien,Nordlysh\xF8yden,Kodeby hovedgate",winTitle:"Byen sover",winText:"Du klarte det p\xE5 {moves} trekk. M\xE5let var {par}.",winBest:"Ny rekord for denne gata!",again:"Spill igjen",next:"Neste gate",close:"Lukk",play:"Spill",best:"Beste: {stars}",notYet:"Ikke l\xF8st enn\xE5",hintUsed:"Hint brukt: maks to m\xE5ner",help1:"Det er sent, og byen skal sove. Slukk alle lysene.",help2:"Trykk p\xE5 et vindu for \xE5 snu lyset. Vinduene rett over, under, til venstre og til h\xF8yre snur ogs\xE5.",help3:"Bli ferdig p\xE5 like f\xE5 trekk som m\xE5let for \xE5 f\xE5 tre m\xE5ner. St\xE5r du fast? Et hint viser et vindu det l\xF8nner seg \xE5 trykke p\xE5, men da f\xE5r du maks to m\xE5ner.",help4:"Tastatur: piltaster for \xE5 flytte, Enter eller mellomrom for \xE5 trykke, U for \xE5 angre.",privacy:"Ingen reklame, ingen konto og ingen sporing. Fremgangen din blir i denne nettleseren.",madeBy:"Et lite spill fra Kodeby-teamet.",source:"Kildekode",window:"Vindu, rad {r}, kolonne {c}, {state}",on:"lys p\xE5",off:"lys av",locked:"L\xE5st",bonus:"Bonusgatene tar aldri slutt. Fortsett etter brett 30."}},C="night-lights-v1",B=30;function H(e){return()=>{e|=0,e=e+1831565813|0;let t=Math.imul(e^e>>>15,1|e);return t=t+Math.imul(t^t>>>7,61|t)^t,((t^t>>>14)>>>0)/4294967296}}function $(e){return e<=3?{size:3,presses:e+1}:e<=8?{size:4,presses:e-1}:e<=15?{size:5,presses:e-5}:e<=23?{size:6,presses:e-10}:e<=B?{size:7,presses:e-15}:{size:7,presses:10+e%6}}function S(e,t,n){let o=Math.floor(n/t),l=n%t;e[n]^=1,o>0&&(e[n-t]^=1),o<t-1&&(e[n+t]^=1),l>0&&(e[n-1]^=1),l<t-1&&(e[n+1]^=1)}function T(e){let{size:t,presses:n}=$(e);for(let o=0;;o++){let l=H(e*7919+o*104729),r=[...Array(t*t).keys()];for(let v=r.length-1;v>0;v--){let A=Math.floor(l()*(v+1));[r[v],r[A]]=[r[A],r[v]]}let c=r.slice(0,n),g=new Array(t*t).fill(0);if(c.forEach(v=>S(g,t,v)),g.some(Boolean))return{size:t,par:n,board:g,solution:c}}}function U(e){return{version:1,lang:e,sound:!0,unlocked:1,stars:{},level:1,play:null,seenHelp:!1}}function I(){try{let e=JSON.parse(localStorage.getItem(C)||"null");if(!e||e.version!==1)return null;let t=U(e.lang==="nb"?"nb":"en");if(t.sound=e.sound!==!1,t.seenHelp=!!e.seenHelp,t.unlocked=Math.max(1,Math.min(9999,parseInt(e.unlocked,10)||1)),t.level=Math.max(1,Math.min(t.unlocked,parseInt(e.level,10)||1)),e.stars&&typeof e.stars=="object")for(let[o,l]of Object.entries(e.stars))/^\d+$/.test(o)&&[1,2,3].includes(l)&&(t.stars[o]=l);let n=e.play;if(n&&n.level===t.level&&Array.isArray(n.board)&&Array.isArray(n.taps)){let o=T(t.level);n.board.length===o.board.length&&(t.play={level:t.level,board:n.board.map(l=>l?1:0),taps:n.taps.filter(l=>Number.isInteger(l)&&l>=0&&l<o.board.length),hintUsed:!!n.hintUsed})}return t}catch{return null}}var s=I()||U(j()),u=T(s.level),i=s.play||{level:s.level,board:u.board.slice(),taps:[],hintUsed:!1},f=-1,p=0,m=!1;function h(){s.play=i;try{localStorage.setItem(C,JSON.stringify(s))}catch{}}function d(e,t){let n=(x[s.lang]&&x[s.lang][e])??x.en[e]??e;if(t)for(let[o,l]of Object.entries(t))n=n.replaceAll(`{${o}}`,l);return n}function w(e){return"\u25CF".repeat(e)+"\u25CB".repeat(3-e)}function P(e,t,n){let o=e<=t?3:e<=t+Math.ceil(t/2)?2:1;return n?Math.min(2,o):o}var y=null;function E(e,t=.12,n=.12,o=0){if(s.sound)try{y||=new AudioContext;let l=y.createOscillator(),r=y.createGain(),c=y.currentTime+o;l.type="triangle",l.frequency.value=e,r.gain.setValueAtTime(1e-4,c),r.gain.exponentialRampToValueAtTime(n,c+.01),r.gain.exponentialRampToValueAtTime(1e-4,c+t),l.connect(r).connect(y.destination),l.start(c),l.stop(c+t+.02)}catch{}}function q(e){let t=d("names").split(",");return t[(e-1)%t.length]}function O(){let{size:e}=u,t=a("#board");t.style.setProperty("--size",e),t.innerHTML=i.board.map((n,o)=>{let l=Math.floor(o/e)+1,r=o%e+1;return`<button type="button" role="gridcell" class="win-cell ${n?"on":""} ${o===f?"hint":""}" data-i="${o}"
+      tabindex="${o===p?0:-1}" aria-label="${M(d("window",{r:l,c:r,state:d(n?"on":"off")}))}"><span class="pane"></span></button>`}).join("")}function N(e){let t=L("#board .win-cell");for(let n of e){let o=t[n],l=i.board[n];o.classList.toggle("on",!!l),o.classList.remove("flip"),o.offsetWidth,o.classList.add("flip");let r=Math.floor(n/u.size)+1,c=n%u.size+1;o.setAttribute("aria-label",d("window",{r,c,state:d(l?"on":"off")}))}t.forEach((n,o)=>n.classList.toggle("hint",o===f))}function b(){a("#street").textContent=`${d("levelName",{n:s.level})} \xB7 ${u.size}\xD7${u.size}`,a("#level-name").textContent=q(s.level),a("#moves").textContent=i.taps.length,a("#par").textContent=u.par,a("#lit").textContent=i.board.filter(Boolean).length,a("#btn-undo").disabled=!i.taps.length||m,a("#btn-restart").disabled=!i.taps.length&&!i.hintUsed;let e=s.stars[s.level];a("#stars-line").textContent=[e?d("best",{stars:w(e)}):d("notYet"),i.hintUsed?d("hintUsed"):""].filter(Boolean).join(" \xB7 ")}function R(){let e=a("#btn-sound");e.textContent=s.sound?`\u{1F50A} ${d("soundOn")}`:`\u{1F508} ${d("soundOff")}`,e.setAttribute("aria-pressed",s.sound)}function V(){document.documentElement.lang=s.lang,document.title=d("appName"),a("#lang").value=s.lang,L("[data-i18n]").forEach(e=>{e.textContent=d(e.dataset.i18n)})}function z(){V(),R(),O(),b()}function D(){let e=Math.max(B,s.unlocked),t="";for(let n=1;n<=e;n++){let o=n<=s.unlocked,l=s.stars[n]||0;t+=`<button type="button" class="lvl ${n===s.level?"current":""} ${l?"solved":""}" data-level="${n}" ${o?"":"disabled"}
+      aria-label="${M(o?`${d("levelName",{n})} ${l?w(l):""}`:`${d("levelName",{n})}, ${d("locked")}`)}">
+      <strong>${n}</strong><span>${o?l?w(l):"":"\u{1F512}"}</span><small>${$(n).size}\xD7${$(n).size}</small></button>`}a("#level-grid").innerHTML=t+`<p class="hint wide">${M(d("bonus"))}</p>`}function k(e){s.level=e,u=T(e),i={level:e,board:u.board.slice(),taps:[],hintUsed:!1},f=-1,p=Math.floor(u.board.length/2),m=!1,h(),O(),b()}function F(e){let t=u.size,n=Math.floor(e/t),o=e%t;return[e,n>0&&e-t,n<t-1&&e+t,o>0&&e-1,o<t-1&&e+1].filter(l=>l!==!1)}function Y(e){if(m)return;S(i.board,u.size,e),i.taps.push(e),(e===f||f>=0)&&(f=-1);let t=i.board[e];E(t?520:392,.09,.08),N(F(e)),b(),i.board.some(Boolean)||G(),h()}function G(){m=!0;let e=i.taps.length,t=P(e,u.par,i.hintUsed),n=s.stars[s.level]||0;t>n&&(s.stars[s.level]=t),s.unlocked=Math.max(s.unlocked,s.level+1),b(),a("#win-stars").textContent=w(t),a("#win-text").textContent=d("winText",{moves:e,par:u.par})+(t>n&&n?` ${d("winBest")}`:""),[523,659,784,1047].forEach((o,l)=>E(o,.35,.09,l*.12)),document.body.classList.add("asleep"),setTimeout(()=>a("#dlg-win").showModal(),650)}function W(){let e=new Set(u.solution);for(let n of i.taps)e.has(n)?e.delete(n):e.add(n);let t=[...e];t.length&&(f=t[Math.floor(Math.random()*t.length)],i.hintUsed=!0,h(),N([]),b(),a(`#board .win-cell[data-i="${f}"]`).focus())}a("#board").addEventListener("click",e=>{let t=e.target.closest(".win-cell");t&&(p=Number(t.dataset.i),Y(p))});a("#board").addEventListener("keydown",e=>{let t=e.target.closest(".win-cell");if(!t)return;let n=u.size,o=Number(t.dataset.i),l=Math.floor(o/n),r=o%n;if(e.key==="ArrowUp"&&l>0)o-=n;else if(e.key==="ArrowDown"&&l<n-1)o+=n;else if(e.key==="ArrowLeft"&&r>0)o-=1;else if(e.key==="ArrowRight"&&r<n-1)o+=1;else return;e.preventDefault();let c=L("#board .win-cell");c[p].tabIndex=-1,p=o,c[o].tabIndex=0,c[o].focus()});document.addEventListener("keydown",e=>{(e.key==="u"||e.key==="U")&&!e.target.closest("input, select, textarea")&&!document.querySelector("dialog[open]")&&K()});function K(){if(!i.taps.length||m)return;let e=i.taps.pop();S(i.board,u.size,e),f=-1,E(330,.08,.06),N(F(e)),b(),h()}a("#btn-undo").addEventListener("click",K);a("#btn-restart").addEventListener("click",()=>{document.body.classList.remove("asleep"),k(s.level)});a("#btn-hint").addEventListener("click",W);a("#btn-next").addEventListener("click",()=>{a("#dlg-win").close(),document.body.classList.remove("asleep"),k(s.level+1)});a("#btn-again").addEventListener("click",()=>{a("#dlg-win").close(),document.body.classList.remove("asleep"),k(s.level)});a("#btn-levels").addEventListener("click",()=>{D(),a("#dlg-levels").showModal()});a("#level-grid").addEventListener("click",e=>{let t=e.target.closest("[data-level]");!t||t.disabled||(a("#dlg-levels").close(),document.body.classList.remove("asleep"),k(Number(t.dataset.level)))});a("#btn-help").addEventListener("click",()=>a("#dlg-help").showModal());L("[data-close]").forEach(e=>e.addEventListener("click",()=>e.closest("dialog").close()));a("#dlg-help").addEventListener("close",()=>{s.seenHelp||(s.seenHelp=!0,h()),a(`#board .win-cell[data-i="${p}"]`)?.focus()});a("#btn-sound").addEventListener("click",()=>{s.sound=!s.sound,h(),R()});a("#lang").addEventListener("change",e=>{s.lang=e.target.value==="nb"?"nb":"en",h(),z()});function J(){let e=H(42),t="";for(let o=0;o<90;o++){let l=Math.round(e()*1600),r=Math.round(e()*520),c=(e()*1.4+.4).toFixed(1);t+=`<circle cx="${l}" cy="${r}" r="${c}" fill="#fff" class="${e()<.3?"twinkle":""}" opacity="${(e()*.6+.3).toFixed(2)}"/>`}a("#stars").innerHTML=t;let n="";for(let o=-20;o<1620;){let l=50+Math.round(e()*90),r=120+Math.round(e()*220);n+=`<rect x="${o}" y="${900-r}" width="${l}" height="${r}"/>`;for(let c=900-r+16;c<880;c+=22)for(let g=o+10;g<o+l-12;g+=16)e()<.16&&(n+=`<rect class="far-light" x="${g}" y="${c}" width="7" height="9" fill="#ffd77a" opacity="${(e()*.5+.35).toFixed(2)}"/>`);o+=l+Math.round(e()*8)}a("#skyline").innerHTML=n}J();p=Math.floor(u.board.length/2);m=!i.board.some(Boolean);m&&k(Math.min(s.level+1,s.unlocked));h();z();s.seenHelp||a("#dlg-help").showModal();})();
+
+</script>
+</body>
+</html>
