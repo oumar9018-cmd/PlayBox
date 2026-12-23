@@ -1,0 +1,460 @@
+<!doctype html>
+<!-- PlayBox single-file build. Original author: kenrick95. Source: https://github.com/kenrick95/c4. License: MIT.
+The MIT License (MIT)
+
+Copyright (c) Kenrick
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>c4 - Connect Four</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Connect Four game in JS + Canvas. Play against artificial intelligence or with other human offline or online!"
+    />
+    
+    
+    
+    
+    <meta
+      property="og:description"
+      content="Connect Four game in JS + Canvas. Play against artificial intelligence or with other human offline or online!"
+    />
+    
+  <style>@charset "utf-8";
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+  color: #111;
+}
+button {
+  font-family: system-ui, sans-serif;
+  font-size: 0.9em;
+  margin-top: 0.5em;
+  padding: 6px 12px;
+  border-radius: 2px;
+  border: 1px solid #76c9eb;
+  background: #96d2eb;
+}
+button:hover {
+  cursor: pointer;
+  box-shadow: inset 0 3px 5px rgba(255, 255, 255, 0.125);
+  border: 1px solid #51b4db;
+  background: #76c9eb;
+}
+h1 {
+  font-size: 1.5em;
+  margin: 0.5em 0;
+}
+h2 {
+  font-size: 1.3em;
+  margin: 0.5em 0;
+}
+.section {
+  margin: 1em auto 0 auto;
+}
+.header {
+  position: sticky;
+  top: 0;
+  background-color: white;
+}
+.init-screen,
+.message-body {
+  text-align: left;
+  background: white;
+  border: none;
+  border-radius: 2px;
+  padding: 0.5em 1em 1em 1em;
+  max-width: 30em;
+}
+.init-screen::backdrop,
+.message-body::backdrop {
+  background-color: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(5px);
+}
+.game-settings-form {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1em;
+  margin-bottom: 1em;
+}
+.game-settings-form-section {
+  grid-column: 1 / span 2;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.game-settings-mode-list {
+  list-style: none;
+  padding-left: 0;
+  margin-top: 0.5em;
+  margin-bottom: 0;
+}
+.game-settings-submit {
+  justify-self: start;
+}
+.copy-box {
+  width: 100%;
+  max-width: 28em;
+  margin-right: 1em;
+  padding: 6px 12px;
+}
+.hidden {
+  display: none;
+}
+.game-controls:focus {
+  /* This container only sets the starting point for keyboard navigation. */
+  outline: none;
+}
+.game-controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.visually-hidden:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.footer {
+  font-size: 0.8em;
+  margin-bottom: 2em;
+}
+.statusbox {
+  padding: 1em;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+.statusbox-body,
+.statusbox-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  max-width: 550px;
+  margin: 0 auto;
+  gap: 1em;
+}
+.statusbox-controls {
+  margin-top: 1em;
+  justify-content: center;
+}
+.statusbox-button {
+  border: 1px solid #a1a1a1;
+  background: #d8d8d8;
+}
+.statusbox-button:hover {
+  border: 1px solid #6e6e6e;
+  background: #a1a1a1;
+}
+
+html,body{overflow-x:hidden} canvas{max-width:96vw;height:auto;touch-action:manipulation} dialog{max-width:94vw;max-height:92dvh;overflow:auto}</style><style>
+dialog.init-screen{width:min(92vw,480px)!important;box-sizing:border-box;padding:16px}
+dialog.init-screen p{overflow-wrap:break-word}
+.game-settings-form input[type=text]{max-width:55vw}
+</style><style>
+.init-screen{left:0;right:0;margin:auto}
+.game-settings-form{grid-template-columns:1fr!important}
+.game-settings-form input[type=text]{width:100%;box-sizing:border-box}
+.init-screen *{max-width:100%}
+</style><style>
+dialog.init-screen{position:fixed!important;inset:0!important;margin:auto!important;width:min(92vw,420px)!important;height:fit-content;max-height:94dvh;overflow:auto}
+html,body{overflow:hidden!important}
+</style><style>.visually-hidden{display:none!important}</style></head>
+
+  <body>
+    <header class="header">
+      <h1 class="header-title">
+        <img
+          src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2230%22 cy=%2230%22 r=%2222%22 fill=%22%23e33%22/%3E%3Ccircle cx=%2270%22 cy=%2270%22 r=%2222%22 fill=%22%23fc3%22/%3E%3C/svg%3E"
+          alt="c4 - Connect Four logo"
+          width="24"
+          height="24"
+        />
+        c4 - Connect Four
+      </h1>
+    </header>
+    <section class="section">
+      <div
+        class="section-message"
+        role="status"
+        aria-label="Game updates"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
+      <canvas class="section-canvas" aria-hidden="true"></canvas>
+      <p
+        class="visually-hidden board-player-legend"
+        id="board-player-legend"
+      ></p>
+      <table
+        class="visually-hidden board-state"
+        aria-describedby="board-player-legend"
+      >
+        <caption>
+          Connect Four board. Rows are listed from top to bottom.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Row</th>
+            <th scope="col">Column 1</th>
+            <th scope="col">Column 2</th>
+            <th scope="col">Column 3</th>
+            <th scope="col">Column 4</th>
+            <th scope="col">Column 5</th>
+            <th scope="col">Column 6</th>
+            <th scope="col">Column 7</th>
+          </tr>
+        </thead>
+        <tbody class="board-state-body"></tbody>
+      </table>
+      <fieldset class="hidden game-controls" tabindex="-1">
+        <legend class="visually-hidden">
+          Connect Four columns. Use keys 1 through 7 to drop a disc in a
+          column when it is your turn.
+        </legend>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="0"
+          aria-keyshortcuts="1"
+        >
+          Drop a disc in column 1
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="1"
+          aria-keyshortcuts="2"
+        >
+          Drop a disc in column 2
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="2"
+          aria-keyshortcuts="3"
+        >
+          Drop a disc in column 3
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="3"
+          aria-keyshortcuts="4"
+        >
+          Drop a disc in column 4
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="4"
+          aria-keyshortcuts="5"
+        >
+          Drop a disc in column 5
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="5"
+          aria-keyshortcuts="6"
+        >
+          Drop a disc in column 6
+        </button>
+        <button
+          class="visually-hidden game-control"
+          type="button"
+          data-column="6"
+          aria-keyshortcuts="7"
+        >
+          Drop a disc in column 7
+        </button>
+      </fieldset>
+    </section>
+
+    <dialog class="init-screen" aria-labelledby="init-screen-title">
+      <h1 id="init-screen-title">
+        <img
+          src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2230%22 cy=%2230%22 r=%2222%22 fill=%22%23e33%22/%3E%3Ccircle cx=%2270%22 cy=%2270%22 r=%2222%22 fill=%22%23fc3%22/%3E%3C/svg%3E"
+          alt="c4 - Connect Four logo"
+          width="24"
+          height="24"
+        />
+        c4 - Connect Four
+      </h1>
+      <h2>How to play?</h2>
+      <p>Connect Four is a two-player game.</p>
+      <p>
+        Taking turn, each player drops a coloured piece to one of the 7-columns
+        of the board. The piece will then travel down to the next empty row in
+        that column.
+      </p>
+      <p>
+        The first player to form a connection of four pieces horizontally,
+        vertically, or diagonally wins the game. If the board is completely
+        filled but no one has won, the game is a draw.
+      </p>
+      <p>
+        For a more detailed explanation, you can refer to
+        Connect Four article on Wikipedia.
+      </p>
+      <h2>Game Settings</h2>
+      <form method="dialog" class="game-settings-form">
+        <fieldset class="game-settings-form-section">
+          <legend>Playing mode</legend>
+          <ul class="game-settings-mode-list">
+            <li>
+              <label
+                ><input
+                  class="game-settings-mode-input"
+                  type="radio"
+                  name="mode"
+                  value="offline-ai"
+                  checked
+                  autofocus
+                />
+                Offline: Human player vs AI player</label
+              >
+            </li>
+            <li>
+              <label
+                ><input
+                  class="game-settings-mode-input"
+                  type="radio"
+                  name="mode"
+                  value="offline-human"
+                />
+                Offline: Human player vs human player</label
+              >
+            </li>
+            <li>
+              <label
+                ><input
+                  class="game-settings-mode-input"
+                  type="radio"
+                  name="mode"
+                  value="ai-vs-ai"
+                />
+                Spectator: AI player vs AI player</label
+              >
+            </li>
+            
+          </ul>
+        </fieldset>
+        <label class="game-settings-player-1-name-label" for="player-1-name">
+          Player's name:
+        </label>
+        <input
+          type="text"
+          class="game-settings-player-1-name-input"
+          id="player-1-name"
+          value="Player 1"
+          name="player-1-name"
+          placeholder="Player 1"
+        />
+        <label class="game-settings-player-2-name-label" for="player-2-name">
+          Player's name:
+        </label>
+        <input
+          type="text"
+          class="game-settings-player-2-name-input"
+          id="player-2-name"
+          value="Player 2"
+          name="player-2-name"
+          placeholder="Player 2"
+        />
+        <button class="game-settings-submit" type="submit" value="confirm">
+          Start game
+        </button>
+      </form>
+    </dialog>
+    <div class="statusbox hidden">
+      <div class="statusbox-body">
+        <div class="statusbox-body-connection">...</div>
+        <div class="statusbox-body-game">...</div>
+        <div class="statusbox-body-player">...</div>
+      </div>
+      <div class="statusbox-controls">
+        <button
+          class="hidden statusbox-button statusbox-button-share"
+          type="button"
+        >
+          Share game
+        </button>
+        <button
+          class="hidden statusbox-button statusbox-button-back"
+          type="button"
+        >
+          End game
+        </button>
+        <button
+          class="hidden statusbox-button statusbox-button-play-again"
+          type="button"
+        >
+          Play again
+        </button>
+      </div>
+    </div>
+
+    <dialog class="message-body" aria-labelledby="message-title">
+      <form method="dialog" class="message-form">
+        <div class="message-body-content"></div>
+        <button class="message-body-dismiss" type="submit" value="ok">
+          OK
+        </button>
+      </form>
+    </dialog>
+    <footer class="footer">
+      By Kenrick95. Source
+      code available on
+      GitHub.
+    </footer>
+    
+  <script>"use strict";(()=>{var G=10**9+7,k=-G;function Ce(o,e,t){return(o.x-e)*(o.x-e)<=t*t}function $(o){for(let e=0;e<c.COLUMNS;e++)if(Ce(o,3*c.PIECE_RADIUS*e+c.MASK_X_BEGIN+2*c.PIECE_RADIUS,c.PIECE_RADIUS))return e;return-1}function D(o){return o[Math.floor(Math.random()*o.length)]}function z(o){let e=[];for(let t=0;t<o.length;t++)e[t]=o[t].slice();return e}function H(o,e,t){let r=z(o);if(r[0][t]!==" "||t<0||t>=c.COLUMNS)return{success:!1,map:r};let s=!1,n=0;for(let a=0;a<c.ROWS-1;a++)if(r[a+1][t]!==" "){s=!0,n=a;break}return s||(n=c.ROWS-1),r[n][t]=e,{success:!0,map:r}}var c=class o{static ROWS=6;static COLUMNS=7;static PLAYER_1_COLOR="#ef453b";static PLAYER_2_COLOR="#0059ff";static PIECE_STROKE_STYLE="black";static MASK_COLOR="#d8d8d8";static CANVAS_HEIGHT;static CANVAS_WIDTH;static PIECE_RADIUS;static MASK_X_BEGIN;static MASK_Y_BEGIN;static MESSAGE_WIDTH;static MESSAGE_X_BEGIN;static MESSAGE_Y_BEGIN;static SCALE;map;winnerBoardPiece;constructor(){this.map=[],this.winnerBoardPiece=" ",this.initConstants(),this.reset()}reset(){this.map=[];for(let e=0;e<o.ROWS;e++){this.map.push([]);for(let t=0;t<o.COLUMNS;t++)this.map[e].push(" ")}this.winnerBoardPiece=" "}initConstants(){o.CANVAS_HEIGHT=o.SCALE*480,o.CANVAS_WIDTH=o.SCALE*640,o.PIECE_RADIUS=o.SCALE*25,o.MASK_X_BEGIN=Math.max(0,o.CANVAS_WIDTH-(3*o.COLUMNS+1)*o.PIECE_RADIUS)/2,o.MASK_Y_BEGIN=Math.max(0,o.CANVAS_HEIGHT-(3*o.ROWS+1)*o.PIECE_RADIUS)/2,o.MESSAGE_WIDTH=o.SCALE*400,o.MESSAGE_X_BEGIN=(o.CANVAS_WIDTH-o.MESSAGE_WIDTH)/2,o.MESSAGE_Y_BEGIN=o.SCALE*20}async applyPlayerAction(e,t){let{success:r,map:s}=H(this.map,e.boardPiece,t);return this.map=s,r}debug(){console.log(this.map.map(e=>e.join(" ")).join(`
+`))}getWinner(){if(this.winnerBoardPiece!==" ")return this.winnerBoardPiece;let e=[[0,-1],[0,1],[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]],t=(s,n,a,i,u)=>u>=4?!0:s<0||n<0||s>=o.ROWS||n>=o.COLUMNS||this.map[s][n]!==a?!1:t(s+i[0],n+i[1],a,i,u+1),r=0;for(let s=0;s<o.ROWS;s++)for(let n=0;n<o.COLUMNS;n++){let a=this.map[s][n];if(a!==" "){for(let i=0;i<e.length;i++)if(t(s+e[i][0],n+e[i][1],a,e[i],1))return this.winnerBoardPiece=a,a}else r++}return r===0?(this.winnerBoardPiece="D","D"):" "}getPlayerColor(e){switch(e){case"\u{1F534}":return o.PLAYER_1_COLOR;case"\u{1F535}":return o.PLAYER_2_COLOR;default:return"transparent"}}};var N=class{board;players;currentPlayerId;isMoveAllowed=!1;isGameWon=!1;isGameEnded=!1;sessionId=0;constructor(e,t){this.board=t,this.players=e,this.currentPlayerId=0,this.reset()}reset(){this.sessionId++,this.isMoveAllowed=!1,this.isGameWon=!1,this.isGameEnded=!1,this.cancelPendingActions(),this.board.reset()}end(){this.stopCurrentSession(),this.isGameEnded=!0,this.board.reset()}async start(){if(this.isGameEnded)return;this.stopCurrentSession();let e=this.sessionId;this.isMoveAllowed=!0;try{for(;!this.isGameWon&&this.isCurrentSession(e);){if(this.isGameEnded||(await this.move(e),!this.isCurrentSession(e)))return;let t=this.board.getWinner();if(t!==" "){console.log("[GameBase] Game over: winner is player ",t),this.isGameWon=!0,this.isMoveAllowed=!1,this.announceWinner(t);break}}}catch(t){this.isCurrentSession(e)&&(this.isMoveAllowed=!1,console.error("[GameBase] Game stopped after an unexpected error",t))}}async move(e=this.sessionId){if(!this.isCurrentSession(e)||this.isGameEnded||!this.isMoveAllowed)return;let t=this.players[this.currentPlayerId],r=!1;for(;!r&&this.isCurrentSession(e);){if(this.isGameEnded)return;this.waitingForMove();let s=await t.getAction(this.board);if(!this.isCurrentSession(e)||(this.isMoveAllowed=!1,this.beforeMoveApplied(s),r=await this.board.applyPlayerAction(t,s),!this.isCurrentSession(e)))return;this.isMoveAllowed=!0,r?this.afterMove(s):console.log("Move not allowed! Try again.")}this.currentPlayerId=this.getNextPlayer()}announceWinner(e){let t={D:"draw","\u{1F534}":"Player 1","\u{1F535}":"Player 2"," ":"none"}[e];console.log("[GameBase] Game over: winner is ",t,e)}stopCurrentSession(){this.sessionId++,this.isMoveAllowed=!1,this.cancelPendingActions()}getNextPlayer(){return this.currentPlayerId===0?1:0}isCurrentSession(e){return e===this.sessionId}cancelPendingActions(){for(let e of this.players)e.cancelPendingAction()}};function W(o,e){return console.log("[ws] send: ",o,e),JSON.stringify({type:o,payload:e||{}})}function se(o){let e=JSON.parse(o);return console.log("[ws] receive: ",e),e}var S=class{boardPiece;label;cancelPendingAction(){}constructor(e,t){this.boardPiece=e,this.label=t}};var w=class o extends S{static MAX_DEPTH=4;ownBoardPieceValue;enemyBoardPiece;constructor(e,t){super(e,t),this.ownBoardPieceValue=this.getBoardPieceValue(e),this.enemyBoardPiece=e==="\u{1F534}"?"\u{1F535}":"\u{1F534}"}getBoardPieceValue(e){return e===" "?0:e===this.boardPiece?1:-1}getStateValue(e){let t=" ",r=0;for(let s=0;s<c.ROWS;s++)for(let n=0;n<c.COLUMNS;n++){let a=0,i=0,u=0,m=0;for(let l=0;l<=3;l++)n+l<c.COLUMNS&&(a+=this.getBoardPieceValue(e[s][n+l])),s+l<c.ROWS&&(i+=this.getBoardPieceValue(e[s+l][n])),s+l<c.ROWS&&n+l<c.COLUMNS&&(u+=this.getBoardPieceValue(e[s+l][n+l])),s-l>=0&&n+l<7&&(m+=this.getBoardPieceValue(e[s-l][n+l]));r+=a*a*a,r+=i*i*i,r+=u*u*u,r+=m*m*m,Math.abs(a)===4?t=a>0?this.boardPiece:this.enemyBoardPiece:Math.abs(i)===4?t=i>0?this.boardPiece:this.enemyBoardPiece:Math.abs(u)===4?t=u>0?this.boardPiece:this.enemyBoardPiece:Math.abs(m)===4&&(t=m>0?this.boardPiece:this.enemyBoardPiece)}return{winnerBoardPiece:t,chain:r}}transformValues(e,t,r){let s=t===this.boardPiece,n=t===this.enemyBoardPiece;return e-=r*r,s?e=G-100-r*r:n&&(e=k+100+r*r),e}getMove(e,t,r,s){let n=this.getStateValue(e),a=n.winnerBoardPiece===this.boardPiece,i=n.winnerBoardPiece===this.enemyBoardPiece;return t>=o.MAX_DEPTH||a||i?{value:this.transformValues(n.chain,n.winnerBoardPiece,t)*this.ownBoardPieceValue,move:-1}:t%2===0?this.minState(e,t+1,r,s):this.maxState(e,t+1,r,s)}maxState(e,t,r,s){let n=k,a=[];for(let i=0;i<c.COLUMNS;i++){let{success:u,map:m}=H(e,this.boardPiece,i);if(!u)continue;let{value:l}=this.getMove(m,t,r,s);if(l>n?(n=l,a=[i]):l===n&&a.push(i),n>s)return{value:n,move:D(a)};r=Math.max(r,n)}return{value:n,move:D(a)}}minState(e,t,r,s){let n=G,a=[];for(let i=0;i<c.COLUMNS;i++){let{success:u,map:m}=H(e,this.enemyBoardPiece,i);if(!u)continue;let{value:l}=this.getMove(m,t,r,s);if(l<n?(n=l,a=[i]):l===n&&a.push(i),n<r)return{value:n,move:D(a)};s=Math.min(s,n)}return{value:n,move:D(a)}}async getAction(e){let t=z(e.map),r=this.maxState(t,0,k,G);return console.log(`AI ${this.boardPiece} choose column ${r.move} with value of ${r.value}`),r.move}};var E=class extends S{clickPromiseResolver;constructor(e,t){super(e,t),this.clickPromiseResolver=null}doAction(e){this.clickPromiseResolver&&0<=e&&e<c.COLUMNS&&this.resolveAction(e)}getAction(e){return this.cancelPendingAction(),new Promise(t=>{this.clickPromiseResolver=t})}cancelPendingAction(){this.resolveAction(-1)}resolveAction(e){let t=this.clickPromiseResolver;this.clickPromiseResolver=null,t?.(e)}};var U=class extends S{actionPromiseResolver;constructor(e,t){super(e,t),this.actionPromiseResolver=null}doAction(e){this.actionPromiseResolver&&0<=e&&e<c.COLUMNS&&this.resolveAction(e)}getAction(e){return this.cancelPendingAction(),new Promise(t=>{this.actionPromiseResolver=t})}cancelPendingAction(){this.resolveAction(-1)}resolveAction(e){let t=this.actionPromiseResolver;this.actionPromiseResolver=null,t?.(e)}};function _(){let o=null,e=new Promise(t=>o=t);return o&&window.requestAnimationFrame(o),e}function ae(o){let e=!1,t=!1,r,s;function n(){!t&&!e&&(e=!0,window.requestAnimationFrame?r=window.requestAnimationFrame(a):s=setTimeout(a,66))}function a(){r=void 0,s=void 0,t||o(),e=!1}return window.addEventListener("resize",n),()=>{t||(t=!0,window.removeEventListener("resize",n),r!==void 0&&window.cancelAnimationFrame(r),s!==void 0&&clearTimeout(s),e=!1)}}function j(o,{x:e=0,y:t=0,r=0,fillStyle:s="",strokeStyle:n=""}){o.save(),o.fillStyle=s,o.strokeStyle=n,o.beginPath(),o.arc(e,t,r,0,2*Math.PI,!1),o.fill(),o.restore()}function ie(o){let e=o.context;e.save(),e.fillStyle=y.MASK_COLOR,e.beginPath();let t=2*y.PIECE_RADIUS,r=3*y.PIECE_RADIUS;for(let s=0;s<y.ROWS;s++)for(let n=0;n<y.COLUMNS;n++)e.arc(r*n+y.MASK_X_BEGIN+t,r*s+y.MASK_Y_BEGIN+t,y.PIECE_RADIUS,0,2*Math.PI),e.rect(r*n+y.MASK_X_BEGIN+2*t,r*s+y.MASK_Y_BEGIN,-2*t,2*t);e.fill(),e.restore()}function q(o){o.context.clearRect(0,0,y.CANVAS_WIDTH,y.CANVAS_HEIGHT)}var y=class o extends c{canvas;context;animationId=0;removeResizeListener;constructor(e){super(),this.canvas=e,this.context=e.getContext("2d"),this.getBoardScale(),this.initConstants(),this.reset(),this.onresize()}getBoardScale(){return window.innerWidth<640?c.SCALE=.5:c.SCALE=1,c.SCALE}onresize(){let e=c.SCALE;this.removeResizeListener=ae(()=>{this.getBoardScale(),e!==c.SCALE&&(e=c.SCALE,this.initConstants(),q(this),this.render())})}reset(){this.animationId=(this.animationId||0)+1,super.reset(),this.canvas&&(q(this),this.render())}initConstants(){if(super.initConstants(),this.canvas){let e=self.devicePixelRatio||1;this.canvas.width=o.CANVAS_WIDTH*e,this.canvas.height=o.CANVAS_HEIGHT*e,this.context.setTransform(e,0,0,e,0,0),this.canvas.style.width=`${o.CANVAS_WIDTH}px`,this.canvas.style.height=`${o.CANVAS_HEIGHT}px`}}dispose(){this.animationId++,this.removeResizeListener?.(),this.removeResizeListener=void 0}async animateAction(e,t,r,s){let n=this.getPlayerColor(r),a=0,i=()=>s!==this.animationId?!1:(q(this),j(this.context,{x:3*c.PIECE_RADIUS*t+c.MASK_X_BEGIN+2*c.PIECE_RADIUS,y:a+c.MASK_Y_BEGIN+2*c.PIECE_RADIUS,r:c.PIECE_RADIUS,fillStyle:n,strokeStyle:c.PIECE_STROKE_STYLE}),this.render(),a+=c.PIECE_RADIUS,!0);for(;s===this.animationId&&e*3*c.PIECE_RADIUS>=a;)if(await _(),!i())return!1;return s===this.animationId}render(){ie(this);for(let e=0;e<c.ROWS;e++)for(let t=0;t<c.COLUMNS;t++)j(this.context,{x:3*c.PIECE_RADIUS*t+c.MASK_X_BEGIN+2*c.PIECE_RADIUS,y:3*c.PIECE_RADIUS*e+c.MASK_Y_BEGIN+2*c.PIECE_RADIUS,r:c.PIECE_RADIUS,fillStyle:this.getPlayerColor(this.map[e][t]),strokeStyle:c.PIECE_STROKE_STYLE})}async applyPlayerAction(e,t){if(t<0||t>=c.COLUMNS||this.map[0][t]!==" ")return!1;let r=!1,s=0;for(let a=0;a<c.ROWS-1;a++)if(this.map[a+1][t]!==" "){r=!0,s=a;break}r||(s=c.ROWS-1);let n=this.animationId;return!await this.animateAction(s,t,e.boardPiece,n)||n!==this.animationId||(this.map[s][t]=e.boardPiece,this.debug(),await _(),n!==this.animationId)?!1:(this.render(),!0)}};function I({title:o,messages:e=[],render:t}){let r=document.querySelector(".message-body");if(!r){console.error(".message-body not found");return}let s=document.querySelector(".message-body-content");if(!s){console.error(".message-body-content not found");return}r.hasAttribute("open")&&r.close();let n=document.createElement("h2");n.id="message-title",n.textContent=o,s.replaceChildren(n);for(let a of e){let i=document.createElement("p");i.textContent=a,s.append(i)}return t?.(s),r.showModal(),r}var ce=document.querySelector(".section-message"),le=document.querySelector(".board-state-body"),de=document.querySelector(".board-player-legend"),ue,J={" ":"Empty","\u{1F534}":"Player 1","\u{1F535}":"Player 2",D:"Draw"};function C(o){ce&&(ce.textContent=o)}function v(o,e){if(!le)return;let t=JSON.stringify({map:o.map,players:e.map(({boardPiece:n,label:a})=>({boardPiece:n,label:a}))});if(t===ue)return;ue=t;let r=new Map(e.map(n=>[n.boardPiece,n.label]));de&&(de.textContent=e.map(n=>`${J[n.boardPiece]} is ${n.label}.`).join(" "));let s=o.map.map((n,a)=>{let i=document.createElement("tr"),u=document.createElement("th");u.scope="row",u.textContent=`Row ${a+1}`,i.append(u);for(let m of n){let l=document.createElement("td"),h=r.get(m);l.textContent=h?`${J[m]}: ${h}`:J[m],i.append(l)}return i});le.replaceChildren(...s)}function V(o,e){for(let t=0;t<c.ROWS;t++)if(o.map[t][e]!==" ")return t+1}function ve(o){return o instanceof HTMLElement&&!!o.closest('input, textarea, select, [contenteditable="true"]')}function F(o,e){let t=document.querySelector(".game-controls"),r=Array.from(document.querySelectorAll(".game-control")),s=Array.from(document.querySelectorAll("dialog")),n=!1,a=!1,i=!1;function u(){!a||!n||document.querySelector("dialog[open]")||(t?.focus({preventScroll:!0}),a=!1)}function m(d){if(i)return;let P=d&&!n;n=d;for(let[T,X]of r.entries())X.disabled=!d||!e(T);d?P&&(a=!0,u()):a=!1}function l(d){if(!(i||!n||!r[d]||document.querySelector("dialog[open]"))){if(r[d].disabled){C(`Column ${d+1} is full. Choose another column.`);return}m(!1),o(d)}}let h=d=>{let P=d.currentTarget;l(Number(P.dataset.column))},f=d=>{d.altKey||d.ctrlKey||d.metaKey||d.repeat||!n||document.querySelector("dialog[open]")||ve(d.target)||!/^[1-7]$/.test(d.key)||(d.preventDefault(),l(Number(d.key)-1))};t?.classList.remove("hidden"),m(!1);for(let d of r)d.addEventListener("click",h);document.addEventListener("keydown",f);for(let d of s)d.addEventListener("close",u);return{setTurn:m,playColumn:l,dispose(){m(!1),i=!0,t?.classList.add("hidden");for(let d of r)d.removeEventListener("click",h);document.removeEventListener("keydown",f);for(let d of s)d.removeEventListener("close",u)}}}var me=document.querySelector(".statusbox"),L=document.querySelector(".statusbox-body-game"),Me=document.querySelector(".statusbox-body-connection"),O=document.querySelector(".statusbox-body-player"),Y=document.querySelector(".statusbox-button-play-again"),B=class extends N{controls;pendingMoveAnnouncement;constructor(e,t){super(e,t)}reset(){this.pendingMoveAnnouncement=void 0,super.reset()}beforeMoveApplied(){if(this.controls?.setTurn(!1),L){let e=this.players[this.currentPlayerId];L.textContent=`Dropping ${e.boardPiece} disc`}}waitingForMove(){if(v(this.board,this.players),this.controls?.setTurn(this.isMoveAllowed&&!this.isGameWon&&!this.isGameEnded&&this.players[this.currentPlayerId]instanceof E),!this.isMoveAllowed||this.isGameWon)return;L&&(L.textContent="Wating for move");let e=this.players[this.currentPlayerId];O&&(O.textContent=`${e.label} ${e.boardPiece}`);let t=`${e.label}'s turn.`;C(this.pendingMoveAnnouncement?`${this.pendingMoveAnnouncement} It is now ${t}`:t),this.pendingMoveAnnouncement=void 0}afterMove(e){v(this.board,this.players);let t=this.players[this.currentPlayerId],r=V(this.board,e);this.pendingMoveAnnouncement=`${t.label} placed a disc in column ${e+1}${r?`, row ${r}`:""}.`}announceWinner(e){if(this.controls?.setTurn(!1),this.pendingMoveAnnouncement=void 0,super.announceWinner(e),e===" ")return;let t,r="";e==="D"?r="It's a draw.":(t=this.players.find(n=>n.boardPiece===e),t?r=`${t.label} won.`:r=`Player ${e} won.`),v(this.board,this.players),I({title:"Thank you for playing.",messages:[r,"Use the Play again button to start a new game."]})?.addEventListener("close",()=>Y?.focus(),{once:!0}),Y?.classList.remove("hidden"),L&&(L.textContent="Game over"),O&&(O.textContent=e==="D"?"It's a draw":t?`${t.label} ${t.boardPiece} won`:`Player ${e==="\u{1F534}"?"1 \u{1F534}":"2 \u{1F535}"} won`),C(r)}};function K(o,e,t){let r=document.querySelector("canvas");if(!r){console.error("Canvas DOM is null");return}let s=new y(r),n=new o([e,t],s),a=!1;me?.classList.remove("hidden"),Me?.classList.add("hidden"),Y?.classList.add("hidden"),L&&(L.textContent="Wating for move"),O&&(O.textContent=`${e.label} ${e.boardPiece}`),v(s,[e,t]);function i(h){a||n.isGameWon||n.isGameEnded||!n.isMoveAllowed||(n.currentPlayerId===0?e.doAction(h):n.currentPlayerId===1&&t instanceof E&&t.doAction(h))}async function u(){a||!n.isGameWon||(Y?.classList.add("hidden"),n.reset(),await _(),!a&&n.start())}function m(h){let f=r.getBoundingClientRect(),d=h.clientX-f.left,P=h.clientY-f.top;l.playColumn($({x:d,y:P}))}let l=F(i,h=>s.map[0][h]===" ");return n.controls=l,n.start(),r.addEventListener("click",m),{end:()=>{a||(a=!0,n.end(),l.dispose(),r.removeEventListener("click",m),s.dispose(),Y?.classList.add("hidden"),me?.classList.add("hidden"))},restart:u}}var ge=document.querySelector(".statusbox"),wt=document.querySelector(".statusbox-body-game"),Se=document.querySelector(".statusbox-body-connection"),_t=document.querySelector(".statusbox-body-player"),Z=document.querySelector(".statusbox-button-play-again"),ee=class extends B{constructor(e,t){super(e,t)}announceWinner(e){super.announceWinner(e)}};function he(){let o=document.querySelector("canvas");if(!o){console.error("Canvas DOM is null");return}let e=new y(o),t=new w("\u{1F534}","AI Player 1"),r=new w("\u{1F535}","AI Player 2"),s=new ee([t,r],e),n=!1;ge?.classList.remove("hidden"),Se?.classList.add("hidden"),Z?.classList.add("hidden"),s.start();async function a(){n||!s.isGameWon||(Z?.classList.add("hidden"),s.reset(),await _(),!n&&s.start())}return{end:()=>{n||(n=!0,s.end(),e.dispose(),Z?.classList.add("hidden"))},restart:a}}var te=class extends B{};function fe(o,e){let t=new E("\u{1F534}",o),r=new E("\u{1F535}",e);return K(te,t,r)}var ne=class extends B{};function ye(o){let e=new E("\u{1F534}",o),t=new w("\u{1F535}","AI Player");return K(ne,e,t)}var R=(t=>(t[t.FIRST="\u{1F534}"]="FIRST",t[t.SECOND="\u{1F535}"]="SECOND",t))(R||{}),pe=document.querySelector(".statusbox"),A=document.querySelector(".statusbox-body-game"),x=document.querySelector(".statusbox-body-connection"),M=document.querySelector(".statusbox-body-player"),Q=document.querySelector(".statusbox-button-share"),Ie="wss://c4-server.fly.dev/",re=class extends N{controls;disposed=!1;pendingMoveAnnouncement;connectionPlayerId=null;connectionMatchId=null;ws=null;gameMode;playerMain;playerShadow;constructor(e,t,{gameMode:r,playerName:s}){super(e,t),this.gameMode=r,r===R.FIRST?(this.playerMain=e[0],this.playerShadow=e[1]):(this.playerMain=e[1],this.playerShadow=e[0]),this.playerMain.label=s,this.initConnection()}reset(){this.pendingMoveAnnouncement=void 0,super.reset()}end(){this.disposed||(this.disposed=!0,this.controls?.setTurn(!1),super.end(),this.endConnection(),Q.removeEventListener("click",this.showShareLink))}endConnection(){let e=this.ws;this.ws=null,e?.close()}initConnection(){console.log("initConnection"),this.connectionPlayerId=null,this.connectionMatchId=null,this.ws&&this.ws.close();let e=()=>{this.ws=null,this.stopCurrentSession(),this.isGameEnded=!0,this.controls?.setTurn(!1),x&&(x.textContent="Disconnected from server"),A&&(A.textContent="Game over"),M&&(M.textContent="Disconnected from match")},t=new WebSocket(Ie);this.ws=t,t.addEventListener("message",r=>{this.disposed||this.ws!==t||this.messageActionHandler(se(r.data))}),t.addEventListener("open",()=>{this.disposed||this.ws!==t||(t.send(W("NEW_PLAYER_CONNECTION_REQUEST",{playerName:this.playerMain.label})),x&&(x.textContent="Connected to server"),C("Connected to server."),A&&(A.textContent=""),M&&(M.textContent=""))}),t.addEventListener("close",r=>{this.disposed||this.ws!==t||(console.log("[ws] close event",r),e())}),t.addEventListener("error",r=>{this.disposed||this.ws!==t||(console.log("[ws] error event",r),e())})}initMatch=()=>{this.ws&&this.connectionPlayerId&&this.ws.send(W("NEW_MATCH_REQUEST",{playerId:this.connectionPlayerId}))};connectToMatch=e=>{!this.ws||!this.connectionPlayerId||this.ws.send(W("CONNECT_MATCH_REQUEST",{playerId:this.connectionPlayerId,matchId:e}))};messageActionHandler=e=>{switch(e.type){case"NEW_PLAYER_CONNECTION_OK":if(this.connectionPlayerId=e.payload.playerId,this.gameMode===R.FIRST)this.initMatch();else if(this.gameMode===R.SECOND){let r=new URLSearchParams(location.search).get("matchId");if(!r)return;this.connectToMatch(r)}break;case"NEW_MATCH_OK":this.connectionMatchId=e.payload.matchId,Q.classList.remove("hidden"),Q.removeEventListener("click",this.showShareLink),Q.addEventListener("click",this.showShareLink),this.showShareLink();break;case"CONNECT_MATCH_OK":this.connectionMatchId=e.payload.matchId;break;case"CONNECT_MATCH_FAIL":I({title:"Error",messages:["Failed to connect to match."]}),x&&(x.textContent="Connection error");break;case"GAME_READY":{if(this.playerShadow.label=e.payload.otherPlayerName,I({title:"Game started",messages:[`The first piece should be dropped by ${this.isCurrentMoveByCurrentPlayer()?"you":"the other player"}.`]}),A&&(A.textContent="Wating for move"),M){let t=this.players[this.currentPlayerId];M.textContent=`${t.label} ${t.boardPiece} `+(this.isCurrentMoveByCurrentPlayer()?"(you)":"(the other player)")}this.start()}break;case"MOVE_SHADOW":this.playerShadow.doAction(e.payload.column);break;case"GAME_ENDED":{this.isMoveAllowed=!1,this.controls?.setTurn(!1),this.pendingMoveAnnouncement=void 0;let{winnerBoardPiece:t}=e.payload,r=this.players.find(n=>n.boardPiece===t),s=t==="D"?"It's a draw":r?`${r.label} ${r.boardPiece} won`:`Player ${t==="\u{1F534}"?"1 \u{1F534}":"2 \u{1F535}"} won`;I({title:"Thank you for playing",messages:[s,"Next game will start in 10 seconds."]}),A&&(A.textContent="Game over"),M&&(M.textContent=s),C(s)}break;case"GAME_RESET":this.controls?.setTurn(!1),this.reset(),v(this.board,this.players);break;case"OTHER_PLAYER_HUNGUP":this.stopCurrentSession(),this.controls?.setTurn(!1),I({title:"Other player disconnected",messages:["Please reload the page to start a new match."]}),C("Other player disconnected.");break}};showShareLink=()=>{if(!this.connectionMatchId)return;let e=new URL(location.href);e.searchParams.set("matchId",this.connectionMatchId),console.log("[url] Share this",e.toString()),I({title:"Share this URL",messages:["Share this URL with a friend to start the game."],render:t=>{let r=document.createElement("label");r.htmlFor="copy-box",r.textContent="Game URL";let s=document.createElement("input");s.id="copy-box",s.className="copy-box",s.readOnly=!0,s.value=e.toString();let n=document.createElement("button");n.type="button",n.textContent="Copy",n.addEventListener("click",async()=>{let a=!1;if(navigator.clipboard)try{await navigator.clipboard.writeText(s.value),a=!0}catch{}a||(s.select(),s.setSelectionRange(0,99999),document.execCommand("copy"))}),t.append(r,s,n),s.focus(),s.select()}})};isCurrentMoveByCurrentPlayer(){return this.gameMode===R.FIRST?this.currentPlayerId===0:this.currentPlayerId===1}beforeMoveApplied=()=>{if(this.controls?.setTurn(!1),A){let e=this.players[this.currentPlayerId];A.textContent=`Dropping ${e.boardPiece} disc`}};waitingForMove=()=>{v(this.board,this.players),this.controls?.setTurn(this.isMoveAllowed&&!this.isGameWon&&!this.isGameEnded&&this.isCurrentMoveByCurrentPlayer()),A&&(A.textContent="Wating for move");let e=this.players[this.currentPlayerId],t=`${e.label}'s turn${this.isCurrentMoveByCurrentPlayer()?" (you)":""}.`;M&&(M.textContent=`${e.label} ${e.boardPiece} `+(this.isCurrentMoveByCurrentPlayer()?"(you)":"(the other player)")),C(this.pendingMoveAnnouncement?`${this.pendingMoveAnnouncement} It is now ${t}`:t),this.pendingMoveAnnouncement=void 0};afterMove=e=>{v(this.board,this.players);let t=this.players[this.currentPlayerId],r=V(this.board,e);this.pendingMoveAnnouncement=`${t.label} placed a disc in column ${e+1}${r?`, row ${r}`:""}.`,!(!this.connectionPlayerId||!this.connectionMatchId)&&this.ws&&this.isCurrentMoveByCurrentPlayer()&&this.ws.send(W("MOVE_MAIN",{playerId:this.connectionPlayerId,matchId:this.connectionMatchId,column:e}))};announceWinner(e){this.controls?.setTurn(!1),super.announceWinner(e)}};function Pe(o){let e=document.querySelector("canvas");if(!e){console.error("Canvas DOM is null");return}let s=new URLSearchParams(location.search).get("matchId")?R.SECOND:R.FIRST,n=new y(e),a=s===R.FIRST?[new E("\u{1F534}",o),new U("\u{1F535}","Other player")]:[new U("\u{1F534}","Other player"),new E("\u{1F535}",o)],i=new re(a,n,{gameMode:s,playerName:o}),u=!1;pe?.classList.remove("hidden"),x?.classList.remove("hidden"),v(n,a);function m(f){u||!i.isGameWon&&!i.isGameEnded&&i.isMoveAllowed&&i.isCurrentMoveByCurrentPlayer()&&i.playerMain.doAction(f)}function l(f){let d=e.getBoundingClientRect(),P=f.clientX-d.left,T=f.clientY-d.top;h.playColumn($({x:P,y:T}))}let h=F(m,f=>n.map[0][f]===" ");return i.controls=h,e.addEventListener("click",l),{end:()=>{u||(u=!0,i.end(),h.dispose(),e.removeEventListener("click",l),n.dispose(),pe?.classList.add("hidden"))}}}document.addEventListener("DOMContentLoaded",()=>{let o=document.querySelector(".section-canvas");if(!o){console.error("Canvas element not found");return}let e=document.querySelector(".init-screen");if(!e){console.error("Mode element not found ");return}let t=new y(o);t.render();let s=new URLSearchParams(location.search).get("matchId"),n=document.querySelector(".statusbox-button-back"),a=document.querySelector(".statusbox-button-share"),i=document.querySelector(".statusbox-button-play-again"),u=document.querySelector(".game-settings-form");if(!u){console.error(".game-settings-form not found ");return}let m=u.querySelector(".game-settings-player-1-name-label"),l=u.querySelector(".game-settings-player-2-name-label"),h=u.querySelector(".game-settings-player-1-name-input"),f=u.querySelector(".game-settings-player-2-name-input"),d=null;n?.classList.add("hidden"),a?.classList.add("hidden"),i?.classList.add("hidden"),e.showModal();let P=s?"online-human":"offline-ai";T(),n?.addEventListener("click",()=>{oe(),n?.classList.add("hidden"),a?.classList.add("hidden"),i?.classList.add("hidden"),e.showModal()}),i?.addEventListener("click",()=>{d?.restart?.()}),e.addEventListener("cancel",b=>{b.preventDefault()}),e.addEventListener("close",b=>{let p=new FormData(u),Ee=p.get("mode"),be=p.get("player-1-name"),Ae=p.get("player-2-name");X(Ee,[be,Ae])}),u.addEventListener("input",b=>{P=new FormData(u).get("mode"),T()});function T(){if(s){for(let b of u.querySelectorAll(".game-settings-mode-input")){let p=b;p.readOnly=!0,p.value==="online-human"?p.checked=!0:p.checked=!1}l.textContent="Your name:",h.disabled=!0,f.disabled=!1,m.classList.add("hidden"),h.classList.add("hidden"),l.classList.remove("hidden"),f.classList.remove("hidden")}else P==="offline-human"?(m.textContent="First player's name:",l.textContent="Second player's name:",m.classList.remove("hidden"),h.classList.remove("hidden"),l.classList.remove("hidden"),f.classList.remove("hidden"),h.disabled=!1,f.disabled=!1):P==="offline-ai"?(m.textContent="Player's name:",l.textContent="Player's name:",m.classList.remove("hidden"),h.classList.remove("hidden"),l.classList.add("hidden"),f.classList.add("hidden"),h.disabled=!1,f.disabled=!0):P==="online-human"?(m.textContent="Your name:",l.textContent="Other player's name:",m.classList.remove("hidden"),h.classList.remove("hidden"),l.classList.add("hidden"),f.classList.add("hidden"),h.disabled=!1,f.disabled=!0):P==="ai-vs-ai"&&(m.textContent="Player's name:",l.textContent="Player's name:",m.classList.add("hidden"),h.classList.add("hidden"),l.classList.add("hidden"),f.classList.add("hidden"),h.disabled=!0,f.disabled=!0)}function X(b,p){console.log("initGame chosenMode:",b),oe(),t?.dispose(),t=void 0,n?.classList.remove("hidden"),i?.classList.add("hidden"),b==="offline-human"?d=fe(p[0]||"Player 1",p[1]||"Player 2"):b==="offline-ai"?d=ye(p[0]||"Player 1"):b==="online-human"?d=Pe(s?p[1]||"Player 2":p[0]||"Player 1"):b==="ai-vs-ai"?d=he():console.error("Invalid game mode received",b)}function oe(){d?.end(),d=void 0}});})();
+</script></body>
+</html>

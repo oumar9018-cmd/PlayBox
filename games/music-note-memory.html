@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<!-- PlayBox single-file build. Original author: ai4uteam. Source: https://github.com/ai4uteam/music-note-memory-game. License: MIT.
+MIT License
+
+Copyright (c) 2024 Music Note Memory Game
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Note Memory Game</title>
+    <style>* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-container {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    text-align: center;
+    max-width: 600px;
+    width: 90%;
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 2.5em;
+}
+
+.game-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    font-size: 1.2em;
+    font-weight: bold;
+    color: #555;
+}
+
+.game-status {
+    margin: 20px 0;
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #333;
+    min-height: 30px;
+}
+
+
+
+.staff-container {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 20px 0;
+    border: 2px solid #ddd;
+}
+
+.staff-label {
+    font-weight: bold;
+    color: #555;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.staff {
+    position: relative;
+    height: 120px;
+    width: 100%;
+    margin: 20px 0;
+}
+
+.staff-line {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: #333;
+    left: 0;
+}
+
+.staff-line:nth-child(1) { top: 20px; }
+.staff-line:nth-child(2) { top: 40px; }
+.staff-line:nth-child(3) { top: 60px; }
+.staff-line:nth-child(4) { top: 80px; }
+.staff-line:nth-child(5) { top: 100px; }
+
+.notes-on-staff {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+}
+
+.note-symbol {
+    position: absolute;
+    width: 20px;
+    height: 15px;
+    background: #333;
+    border-radius: 50%;
+    transform: rotate(-20deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: white;
+    font-weight: bold;
+    left: 50%;
+    transform-origin: center;
+    margin-left: -10px;
+}
+
+.note-symbol.player-input {
+    background: #4CAF50;
+    transform: rotate(-20deg) scale(1.1);
+}
+
+.ledger-line {
+    position: absolute;
+    width: 30px;
+    height: 2px;
+    background: #333;
+    left: -5px;
+}
+
+.note-symbol.active {
+    background: #FF9800;
+    transform: rotate(-20deg) scale(1.2);
+    transition: all 0.3s;
+}
+
+
+
+.controls {
+    margin: 20px 0;
+}
+
+.controls button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    margin: 0 10px;
+    border-radius: 8px;
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.controls button:hover {
+    background: #45a049;
+}
+
+.controls button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+#resetBtn {
+    background: #f44336;
+}
+
+#resetBtn:hover {
+    background: #da190b;
+}
+
+.notes-container {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.note-btn {
+    background: #2196F3;
+    color: white;
+    border: none;
+    padding: 20px;
+    border-radius: 10px;
+    font-size: 1.5em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 80px;
+}
+
+.note-btn:hover {
+    background: #1976D2;
+    transform: translateY(-2px);
+}
+
+.note-btn:active {
+    transform: translateY(0);
+}
+
+.note-btn.active {
+    background: #FF9800;
+    transform: scale(1.1);
+}
+
+.note-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 600px) {
+    .notes-container {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .note-btn {
+        padding: 15px;
+        font-size: 1.2em;
+        min-height: 60px;
+    }
+    
+    .staff {
+        height: 100px;
+    }
+    
+    .note-symbol {
+        width: 16px;
+        height: 12px;
+    }
+}
+html,body{margin:0;min-height:100dvh;overflow-x:hidden}</style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Music Note Memory Game</h1>
+        <div class="game-info">
+            <div class="round">Round: <span id="round">1</span>/50</div>
+            <div class="score">Score: <span id="score">0</span></div>
+        </div>
+        
+        <div class="game-status">
+            <div id="status">Press Start to begin!</div>
+        </div>
+        
+        <div class="staff-container">
+            <div class="staff-label">Musical Score:</div>
+            <div class="staff">
+                <div class="staff-line"></div>
+                <div class="staff-line"></div>
+                <div class="staff-line"></div>
+                <div class="staff-line"></div>
+                <div class="staff-line"></div>
+                <div class="notes-on-staff" id="notesOnStaff"></div>
+            </div>
+        </div>
+        
+
+        
+        <div class="controls">
+            <button id="startBtn">Start Game</button>
+            <button id="resetBtn">Reset</button>
+        </div>
+        
+        <div class="notes-container">
+            <button class="note-btn" data-note="C">C</button>
+            <button class="note-btn" data-note="D">D</button>
+            <button class="note-btn" data-note="E">E</button>
+            <button class="note-btn" data-note="F">F</button>
+            <button class="note-btn" data-note="G">G</button>
+            <button class="note-btn" data-note="A">A</button>
+            <button class="note-btn" data-note="B">B</button>
+        </div>
+    </div>
+    
+    <script>class MusicNoteGame {
+    constructor() {
+        this.sequence = [];
+        this.playerSequence = [];
+        this.round = 1;
+        this.score = 0;
+        this.isPlaying = false;
+        this.isPlayerTurn = false;
+        this.maxRounds = 50;
+        
+        this.notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        this.frequencies = {
+            'C': 261.63,
+            'D': 293.66,
+            'E': 329.63,
+            'F': 349.23,
+            'G': 392.00,
+            'A': 440.00,
+            'B': 493.88
+        };
+        
+        // Note positions on staff (pixels from top) - correct octave positioning
+        this.notePositions = {
+            'C': 114,  // Below staff with ledger line (Middle C)
+            'D': 104,  // On bottom line (5th line)
+            'E': 94,   // Between 4th and 5th lines (space)
+            'F': 84,   // On 4th line
+            'G': 74,   // Between 3rd and 4th lines (space)
+            'A': 64,   // On 3rd line (middle line)
+            'B': 54    // Between 2nd and 3rd lines (space)
+        };
+        
+        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        this.initializeElements();
+        this.bindEvents();
+    }
+    
+    initializeElements() {
+        this.startBtn = document.getElementById('startBtn');
+        this.resetBtn = document.getElementById('resetBtn');
+        this.roundDisplay = document.getElementById('round');
+        this.scoreDisplay = document.getElementById('score');
+        this.statusDisplay = document.getElementById('status');
+        this.notesOnStaff = document.getElementById('notesOnStaff');
+        this.noteButtons = document.querySelectorAll('.note-btn');
+    }
+    
+    bindEvents() {
+        this.startBtn.addEventListener('click', () => this.startGame());
+        this.resetBtn.addEventListener('click', () => this.resetGame());
+        
+        this.noteButtons.forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const note = e.target.dataset.note;
+                if (this.isPlayerTurn) {
+                    this.handlePlayerInput(note);
+                } else if (!this.isPlaying && !this.startBtn.disabled) {
+                    await this.audioContext.resume();
+                    await this.playNote(note);
+                }
+            });
+        });
+    }
+    
+    async startGame() {
+        await this.audioContext.resume();
+        
+        // Reset game if starting after game over
+        if (this.startBtn.textContent === 'Play Again') {
+            this.sequence = [];
+            this.playerSequence = [];
+            this.round = 1;
+            this.score = 0;
+            this.updateDisplay();
+            this.startBtn.textContent = 'Start Game';
+        }
+        
+        this.startBtn.disabled = true;
+        this.disableNoteButtons();
+        this.addNoteToSequence();
+        this.playSequence();
+    }
+    
+    resetGame() {
+        this.sequence = [];
+        this.playerSequence = [];
+        this.round = 1;
+        this.score = 0;
+        this.isPlaying = false;
+        this.isPlayerTurn = false;
+        
+        this.updateDisplay();
+        this.startBtn.disabled = false;
+        this.enableNoteButtons();
+        this.statusDisplay.textContent = 'Press Start to begin! Click notes to practice.';
+        this.notesOnStaff.innerHTML = '';
+    }
+    
+    addNoteToSequence() {
+        const randomNote = this.notes[Math.floor(Math.random() * this.notes.length)];
+        this.sequence.push(randomNote);
+    }
+    
+    async playSequence() {
+        this.isPlaying = true;
+        this.statusDisplay.textContent = 'Watch and listen...';
+        this.clearStaff();
+        this.disableNoteButtons();
+        
+        for (let i = 0; i < this.sequence.length; i++) {
+            await this.sleep(600);
+            this.clearStaff();
+            const noteElement = this.showNoteOnStaff(this.sequence[i]);
+            await this.playNote(this.sequence[i], false);
+            await this.sleep(400);
+        }
+        
+        this.clearStaff();
+        this.isPlaying = false;
+        this.isPlayerTurn = true;
+        this.playerSequence = [];
+        this.statusDisplay.textContent = 'Your turn! Repeat the sequence';
+        this.enableNoteButtons();
+    }
+    
+    async playNote(note, highlight = false) {
+        const frequency = this.frequencies[note];
+        const oscillator = this.audioContext.createOscillator();
+        const gainNode = this.audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(this.audioContext.destination);
+        
+        oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.3, this.audioContext.currentTime + 0.01);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.5);
+        
+        if (highlight) {
+            const noteBtn = document.querySelector(`[data-note="${note}"]`);
+            noteBtn.classList.add('active');
+            setTimeout(() => noteBtn.classList.remove('active'), 500);
+        }
+        
+        oscillator.start(this.audioContext.currentTime);
+        oscillator.stop(this.audioContext.currentTime + 0.5);
+        
+        return new Promise(resolve => {
+            setTimeout(resolve, 500);
+        });
+    }
+    
+    async handlePlayerInput(note) {
+        // Show player's note on staff
+        this.clearStaff();
+        const playerNoteElement = this.showNoteOnStaff(note, true);
+        
+        await this.playNote(note);
+        this.playerSequence.push(note);
+        
+        const currentIndex = this.playerSequence.length - 1;
+        
+        if (this.playerSequence[currentIndex] !== this.sequence[currentIndex]) {
+            this.gameOver();
+            return;
+        }
+        
+        // Clear player note after short delay
+        setTimeout(() => {
+            if (this.isPlayerTurn) this.clearStaff();
+        }, 300);
+        
+        if (this.playerSequence.length === this.sequence.length) {
+            this.score += this.round * 10;
+            this.round++;
+            this.updateDisplay();
+            
+            if (this.round > this.maxRounds) {
+                this.gameWin();
+                return;
+            }
+            
+            this.isPlayerTurn = false;
+            this.statusDisplay.textContent = 'Correct! Next round...';
+            
+            setTimeout(() => {
+                this.addNoteToSequence();
+                this.playSequence();
+            }, 1500);
+        }
+    }
+    
+    gameOver() {
+        this.statusDisplay.textContent = `Game Over! Final Score: ${this.score}`;
+        this.disableNoteButtons();
+        this.startBtn.disabled = false;
+        this.startBtn.textContent = 'Play Again';
+        this.isPlayerTurn = false;
+    }
+    
+    gameWin() {
+        this.statusDisplay.textContent = `Congratulations! You completed all 50 rounds! Final Score: ${this.score}`;
+        this.disableNoteButtons();
+        this.startBtn.disabled = false;
+        this.startBtn.textContent = 'Play Again';
+        this.isPlayerTurn = false;
+    }
+    
+    updateDisplay() {
+        this.roundDisplay.textContent = this.round;
+        this.scoreDisplay.textContent = this.score;
+    }
+    
+    showNoteOnStaff(note, isPlayerInput = false) {
+        const noteElement = document.createElement('div');
+        noteElement.className = isPlayerInput ? 'note-symbol player-input' : 'note-symbol active';
+        noteElement.setAttribute('data-note', note);
+        noteElement.style.top = `${this.notePositions[note]}px`;
+        
+        // Add ledger line for C note
+        if (note === 'C') {
+            const ledgerLine = document.createElement('div');
+            ledgerLine.className = 'ledger-line';
+            ledgerLine.style.left = '50%';
+            ledgerLine.style.marginLeft = '-15px';
+            ledgerLine.style.top = `${this.notePositions[note] + 7}px`;
+            this.notesOnStaff.appendChild(ledgerLine);
+        }
+        
+        this.notesOnStaff.appendChild(noteElement);
+        return noteElement;
+    }
+    
+    clearStaff() {
+        this.notesOnStaff.innerHTML = '';
+    }
+    
+
+    
+    enableNoteButtons() {
+        this.noteButtons.forEach(btn => btn.disabled = false);
+    }
+    
+    disableNoteButtons() {
+        this.noteButtons.forEach(btn => btn.disabled = true);
+    }
+    
+    sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+}
+
+// Initialize the game when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new MusicNoteGame();
+});</script>
+</body>
+</html>
