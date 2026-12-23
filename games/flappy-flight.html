@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Flappy Flight</title>
+<style>
+  :root {
+    --sky-top: #6ec8ff;
+    --sky-bot: #b8e8ff;
+    --ink: #0b1f2a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #wrap {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse at top, #0b2030, #050a12);
+  }
+  canvas {
+    display: block;
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-bot));
+    border-radius: 18px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06) inset;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #hud {
+    position: fixed;
+    top: 18px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    pointer-events: none;
+    font-weight: 800;
+    font-size: 56px;
+    color: #fff;
+    text-shadow:
+      0 3px 0 rgba(0,0,0,.35),
+      0 0 22px rgba(0,0,0,.25);
+    letter-spacing: 1px;
+    transition: transform .08s ease;
+  }
+  #hud.pop { transform: scale(1.18); }
+  #coinHud {
+    position: fixed;
+    top: 22px;
+    right: 22px;
+    background: rgba(0,0,0,.35);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #ffd93a;
+    font-weight: 800;
+    font-size: 18px;
+    padding: 8px 14px 8px 10px;
+    border-radius: 999px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    text-shadow: 0 2px 0 rgba(0,0,0,.4);
+    transition: transform .08s ease;
+  }
+  #coinHud.pop { transform: scale(1.18); }
+  #coinHud.on { display: flex; }
+  #coinHud .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff2a8, #ffcf3a 60%, #a77900);
+    box-shadow: 0 0 10px rgba(255,207,58,.6);
+  }
+  #pauseHint {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,.55);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    pointer-events: none;
+    display: none;
+  }
+  #pauseHint.on { display: block; }
+  #pauseOverlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    place-items: center;
+    background: rgba(5,10,18,.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #pauseOverlay.on { display: grid; }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .card {
+    pointer-events: auto;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 28px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+    max-width: 340px;
+    width: calc(100% - 48px);
+    transform: translateY(8px);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .card.show { opacity: 1; transform: translateY(0); }
+  .card h1 {
+    font-size: 32px;
+    margin-bottom: 6px;
+    letter-spacing: .5px;
+  }
+  .card p { font-size: 15px; color: #39516a; margin-bottom: 14px; }
+  .scores {
+    display: flex;
+    justify-content: space-around;
+    gap: 12px;
+    margin: 10px 0 18px;
+  }
+  .score-box {
+    flex: 1;
+    background: #eef5fb;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .score-box .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #6b85a0;
+  }
+  .score-box .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  button {
+    font: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffce3a, #ffae00);
+    color: #3b2900;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #c78300, 0 10px 20px rgba(0,0,0,.2);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  button:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #c78300, 0 6px 14px rgba(0,0,0,.2);
+  }
+  .hint { font-size: 12px; color: #7a93aa; margin-top: 10px; }
+  .medal {
+    font-size: 46px;
+    margin: 6px 0 2px;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game"></canvas>
+  </div>
+  <div id="hud"></div>
+  <div id="coinHud"><span class="dot"></span><span id="coinCount">0</span></div>
+  <div id="pauseHint">P to pause</div>
+  <div id="pauseOverlay">PAUSED</div>
+  <div id="overlay">
+    <div id="startCard" class="card show">
+      <h1>Flappy Flight</h1>
+      <p>Tap, click, or press <b>Space</b> to flap. Thread the pipes.</p>
+      <button id="startBtn">Start</button>
+      <div class="hint">Best: <span id="bestStart">0</span> · Coins: <span id="coinStart">0</span></div>
+    </div>
+    <div id="overCard" class="card" style="display:none">
+      <div class="medal" id="medal"></div>
+      <h1 id="overTitle">Game Over</h1>
+      <div class="scores">
+        <div class="score-box"><div class="label">Score</div><div class="value" id="finalScore">0</div></div>
+        <div class="score-box"><div class="label">Best</div><div class="value" id="bestScore">0</div></div>
+        <div class="score-box"><div class="label">Coins</div><div class="value" id="runCoins">0</div></div>
+      </div>
+      <div class="hint" id="coinTotalLine" style="margin-bottom:14px">Total coins: <span id="coinTotal">0</span></div>
+      <button id="againBtn">Play Again</button>
+      <div class="hint">Space / click / tap to flap</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const hud = document.getElementById('hud');
+  const startCard = document.getElementById('startCard');
+  const overCard = document.getElementById('overCard');
+  const startBtn = document.getElementById('startBtn');
+  const againBtn = document.getElementById('againBtn');
+  const bestStart = document.getElementById('bestStart');
+  const finalScoreEl = document.getElementById('finalScore');
+  const bestScoreEl = document.getElementById('bestScore');
+  const medalEl = document.getElementById('medal');
+  const overTitleEl = document.getElementById('overTitle');
+  const coinHud = document.getElementById('coinHud');
+  const coinCountEl = document.getElementById('coinCount');
+  const runCoinsEl = document.getElementById('runCoins');
+  const coinTotalEl = document.getElementById('coinTotal');
+  const coinStartEl = document.getElementById('coinStart');
+  const pauseHint = document.getElementById('pauseHint');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+
+  // --- Virtual resolution ---------------------------------------------------
+  // We render at a fixed logical resolution and scale to fit the window,
+  // preserving aspect ratio. This keeps physics resolution-independent.
+  const VW = 480;
+  const VH = 800;
+  let dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  let scale = 1;
+
+  function resize() {
+    const pad = 12;
+    const maxW = window.innerWidth - pad * 2;
+    const maxH = window.innerHeight - pad * 2;
+    const s = Math.min(maxW / VW, maxH / VH);
+    scale = s;
+    canvas.style.width = (VW * s) + 'px';
+    canvas.style.height = (VH * s) + 'px';
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+    canvas.width = Math.round(VW * s * dpr);
+    canvas.height = Math.round(VH * s * dpr);
+    ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- Game constants -------------------------------------------------------
+  const GROUND_H = 96;
+  const PLAY_H = VH - GROUND_H;
+
+  const GRAVITY = 1400;      // px / s^2
+  const FLAP_V = -430;       // px / s
+  const MAX_VY = 800;
+  const SCROLL_V0 = 170;     // base pipe speed
+  const SCROLL_VMAX = 300;
+  const PIPE_W = 78;
+  const PIPE_GAP0 = 190;
+  const PIPE_GAPMIN = 130;
+  const PIPE_SPACING0 = 260;
+  const PIPE_SPACINGMIN = 210;
+
+  const COIN_R = 10;
+  const COIN_SPAWN_CHANCE = 0.65;   // per pipe
+  const POWERUP_R = 14;
+  const POWERUP_SPAWN_CHANCE = 0.08; // per pipe
+  const SHIELD_PULSE_R = 28;
+  const CLOSECALL_THRESHOLD = 16;    // px from pipe edge counts as close call
+  const SLOWMO_DUR = 0.35;
+  const SLOWMO_SCALE = 0.35;
+  const DAYNIGHT_CYCLE_SCORES = 40;  // one full day->night over this many points
+
+  // --- State ----------------------------------------------------------------
+  const STATE = { READY: 0, PLAY: 1, DEAD: 2, OVER: 3 };
+  let state = STATE.READY;
+
+  const bird = {
+    x: VW * 0.3,
+    y: VH * 0.45,
+    vy: 0,
+    r: 18,
+    rot: 0,
+    flapPhase: 0,
+  };
+
+  const pipes = [];            // { x, gapY, gapH, passed, coinTaken, powerTaken }
+  const particles = [];        // { x, y, vx, vy, life, max, color, size }
+  const clouds = [];
+  const trailPuffs = [];       // soft puffs behind bird
+  const coins = [];            // { x, y, phase, taken }
+  const powerups = [];         // { x, y, type, phase }
+  const sparkles = [];         // { x, y, vx, vy, life, max, size }
+  const stars = [];            // { x, y, s, twinkle }
+
+  let score = 0;
+  let runCoins = 0;
+  let best = 0;
+  let coinTotal = 0;
+  try { best = parseInt(localStorage.getItem('flappyModernBest') || '0', 10) || 0; } catch(e) {}
+  try { coinTotal = parseInt(localStorage.getItem('flappyModernCoins') || '0', 10) || 0; } catch(e) {}
+  bestStart.textContent = best;
+  coinStartEl.textContent = coinTotal;
+
+  // Power-ups / effects
+  let shieldTime = 0;          // remaining seconds of shield
+  let slowmoTime = 0;          // remaining seconds of slow-mo
+  let paused = false;
+
+  let timeSinceSpawn = 0;
+  let elapsed = 0;
+  let scrollV = SCROLL_V0;
+  let pipeGap = PIPE_GAP0;
+  let pipeSpacing = PIPE_SPACING0;
+
+  let shake = 0;
+  let shakeSeed = 0;
+  let flashAlpha = 0;
+  let groundOffset = 0;
+
+  // --- Audio (WebAudio tones — no assets) -----------------------------------
+  let audioCtx = null;
+  function ensureAudio() {
+    if (audioCtx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    } catch(e) {}
+  }
+  function beep(freq, dur, type = 'square', gain = 0.06) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    flap:  () => beep(520, 0.08, 'triangle', 0.05),
+    score: () => { beep(880, 0.07, 'square', 0.05); setTimeout(() => beep(1175, 0.09, 'square', 0.05), 70); },
+    hit:   () => beep(120, 0.2,  'sawtooth', 0.1),
+    die:   () => beep(80,  0.4,  'sawtooth', 0.1),
+    coin:  () => { beep(1320, 0.06, 'square', 0.05); setTimeout(() => beep(1760, 0.08, 'square', 0.05), 55); },
+    power: () => { beep(660, 0.08, 'triangle', 0.06); setTimeout(() => beep(990, 0.1, 'triangle', 0.06), 70); setTimeout(() => beep(1320, 0.14, 'triangle', 0.06), 150); },
+    shieldHit: () => { beep(320, 0.15, 'square', 0.08); beep(480, 0.15, 'square', 0.05); },
+  };
+
+  // --- Clouds / parallax ----------------------------------------------------
+  function seedClouds() {
+    clouds.length = 0;
+    for (let i = 0; i < 7; i++) {
+      clouds.push({
+        x: Math.random() * VW,
+        y: 40 + Math.random() * (PLAY_H * 0.55),
+        s: 0.4 + Math.random() * 0.9,
+        speed: 10 + Math.random() * 30,
+      });
+    }
+  }
+  seedClouds();
+
+  function seedStars() {
+    stars.length = 0;
+    for (let i = 0; i < 50; i++) {
+      stars.push({
+        x: Math.random() * VW,
+        y: Math.random() * (PLAY_H * 0.7),
+        s: 0.6 + Math.random() * 1.4,
+        twinkle: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+  seedStars();
+
+  // --- Reset / spawn --------------------------------------------------------
+  function reset() {
+    bird.x = VW * 0.3;
+    bird.y = VH * 0.45;
+    bird.vy = 0;
+    bird.rot = 0;
+    pipes.length = 0;
+    particles.length = 0;
+    trailPuffs.length = 0;
+    coins.length = 0;
+    powerups.length = 0;
+    sparkles.length = 0;
+    score = 0;
+    runCoins = 0;
+    elapsed = 0;
+    timeSinceSpawn = 0;
+    scrollV = SCROLL_V0;
+    pipeGap = PIPE_GAP0;
+    pipeSpacing = PIPE_SPACING0;
+    shake = 0;
+    flashAlpha = 0;
+    shieldTime = 0;
+    slowmoTime = 0;
+    paused = false;
+    pauseOverlay.classList.remove('on');
+    hud.textContent = '';
+    coinCountEl.textContent = '0';
+  }
+
+  function spawnPipe() {
+    const margin = 60;
+    const minY = margin + pipeGap * 0.5;
+    const maxY = PLAY_H - margin - pipeGap * 0.5;
+    const gapY = minY + Math.random() * (maxY - minY);
+    const px = VW + 20;
+    pipes.push({ x: px, gapY, gapH: pipeGap, passed: false });
+
+    // Power-up is rare and replaces the coin; don't spawn both
+    if (Math.random() < POWERUP_SPAWN_CHANCE) {
+      powerups.push({ x: px + PIPE_W / 2, y: gapY, type: 'shield', phase: Math.random() * Math.PI * 2 });
+    } else if (Math.random() < COIN_SPAWN_CHANCE) {
+      coins.push({ x: px + PIPE_W / 2, y: gapY, phase: Math.random() * Math.PI * 2, taken: false });
+    }
+  }
+
+  // --- Input ----------------------------------------------------------------
+  function flap() {
+    if (state === STATE.READY) {
+      startGame();
+      return;
+    }
+    if (state === STATE.PLAY) {
+      bird.vy = FLAP_V;
+      bird.flapPhase = 1;
+      sfx.flap();
+      // trail burst
+      for (let i = 0; i < 4; i++) {
+        trailPuffs.push({
+          x: bird.x - 10, y: bird.y + 4,
+          vx: -20 - Math.random() * 30, vy: 20 + Math.random() * 30,
+          life: 0.5, max: 0.5, size: 5 + Math.random() * 4,
+        });
+      }
+    }
+  }
+
+  function startGame() {
+    ensureAudio();
+    reset();
+    state = STATE.PLAY;
+    hideCard(startCard);
+    hideCard(overCard);
+    bird.vy = FLAP_V * 0.7;
+    coinHud.classList.add('on');
+    pauseHint.classList.add('on');
+  }
+
+  function die() {
+    if (state !== STATE.PLAY) return;
+    if (shieldTime > 0) {
+      // Absorb hit: pop shield, brief slow-mo + flash, small bump
+      shieldTime = 0;
+      slowmoTime = Math.max(slowmoTime, 0.25);
+      shake = 10;
+      flashAlpha = 0.35;
+      bird.vy = FLAP_V * 0.9;
+      sfx.shieldHit();
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 120 + Math.random() * 140;
+        sparkles.push({
+          x: bird.x, y: bird.y,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0.4, max: 0.4, size: 2 + Math.random() * 2,
+        });
+      }
+      return;
+    }
+    state = STATE.DEAD;
+    sfx.hit();
+    shake = 18;
+    flashAlpha = 0.8;
+    slowmoTime = 0.5;
+    // explosion
+    for (let i = 0; i < 36; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 120 + Math.random() * 260;
+      particles.push({
+        x: bird.x, y: bird.y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        life: 0.7 + Math.random() * 0.5,
+        max: 1.2,
+        color: ['#ffd93a','#ff8c2a','#ff4a3a','#fff1a8'][(Math.random()*4)|0],
+        size: 3 + Math.random() * 4,
+      });
+    }
+  }
+
+  function gameOver() {
+    state = STATE.OVER;
+    sfx.die();
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('flappyModernBest', String(best)); } catch(e) {}
+    }
+    coinTotal += runCoins;
+    try { localStorage.setItem('flappyModernCoins', String(coinTotal)); } catch(e) {}
+    finalScoreEl.textContent = score;
+    bestScoreEl.textContent = best;
+    runCoinsEl.textContent = runCoins;
+    coinTotalEl.textContent = coinTotal;
+    coinStartEl.textContent = coinTotal;
+    medalEl.textContent = medalFor(score);
+    overTitleEl.textContent = score > 0 && score === best && score > 3 ? 'New Best!' : 'Game Over';
+    coinHud.classList.remove('on');
+    pauseHint.classList.remove('on');
+    pauseOverlay.classList.remove('on');
+    showCard(overCard);
+  }
+
+  function medalFor(s) {
+    if (s >= 40) return '🏆';
+    if (s >= 20) return '🥇';
+    if (s >= 10) return '🥈';
+    if (s >= 5)  return '🥉';
+    return '';
+  }
+
+  function showCard(el) {
+    el.style.display = 'block';
+    requestAnimationFrame(() => el.classList.add('show'));
+  }
+  function hideCard(el) {
+    el.classList.remove('show');
+    setTimeout(() => { el.style.display = 'none'; }, 250);
+  }
+
+  // Controls
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+      if (state === STATE.OVER) { startGame(); return; }
+      if (paused) return;
+      flap();
+    } else if (e.code === 'KeyR' && state === STATE.OVER) {
+      startGame();
+    } else if (e.code === 'KeyP') {
+      if (state === STATE.PLAY || state === STATE.DEAD) {
+        paused = !paused;
+        pauseOverlay.classList.toggle('on', paused);
+      }
+    }
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (state === STATE.OVER) { startGame(); return; }
+    if (paused) return;
+    flap();
+  });
+  startBtn.addEventListener('click', startGame);
+  againBtn.addEventListener('click', startGame);
+
+  // --- Collision ------------------------------------------------------------
+  function circleRect(cx, cy, cr, rx, ry, rw, rh) {
+    const tx = Math.max(rx, Math.min(cx, rx + rw));
+    const ty = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - tx, dy = cy - ty;
+    return dx * dx + dy * dy <= cr * cr;
+  }
+
+  // --- Update ---------------------------------------------------------------
+  function update(dtRaw) {
+    if (paused) return;
+
+    // Apply slow-mo to gameplay, not UI animations
+    const timeScale = slowmoTime > 0 ? SLOWMO_SCALE : 1;
+    if (slowmoTime > 0) slowmoTime = Math.max(0, slowmoTime - dtRaw);
+    const dt = dtRaw * timeScale;
+
+    elapsed += dtRaw;
+
+    // Clouds always move (real-time, not slow-mo)
+    for (const c of clouds) {
+      c.x -= c.speed * dtRaw * 0.4;
+      if (c.x < -60) { c.x = VW + 20; c.y = 40 + Math.random() * (PLAY_H * 0.55); c.s = 0.4 + Math.random() * 0.9; }
+    }
+    for (const s of stars) s.twinkle += dtRaw * 3;
+
+    if (state === STATE.READY) {
+      // Idle bob
+      bird.y = VH * 0.45 + Math.sin(elapsed * 3) * 8;
+      bird.rot = Math.sin(elapsed * 3) * 0.08;
+      groundOffset = (groundOffset + SCROLL_V0 * dtRaw) % 48;
+      return;
+    }
+
+    // Difficulty ramp — gentle curve, bounded
+    const ramp = Math.min(1, score / 30);
+    scrollV     = SCROLL_V0     + (SCROLL_VMAX     - SCROLL_V0)     * ramp;
+    pipeGap     = PIPE_GAP0     - (PIPE_GAP0       - PIPE_GAPMIN)   * ramp;
+    pipeSpacing = PIPE_SPACING0 - (PIPE_SPACING0   - PIPE_SPACINGMIN)* ramp;
+
+    if (state === STATE.PLAY) {
+      // Bird physics
+      bird.vy = Math.min(MAX_VY, bird.vy + GRAVITY * dt);
+      bird.y += bird.vy * dt;
+      bird.rot = Math.max(-0.5, Math.min(1.2, bird.vy / 500));
+      bird.flapPhase = Math.max(0, bird.flapPhase - dt * 3);
+
+      // Pipes
+      timeSinceSpawn += dt;
+      const spawnInterval = pipeSpacing / scrollV;
+      if (timeSinceSpawn >= spawnInterval) {
+        timeSinceSpawn = 0;
+        spawnPipe();
+      }
+      for (const p of pipes) p.x -= scrollV * dt;
+      for (const c of coins) c.x -= scrollV * dt;
+      for (const pu of powerups) pu.x -= scrollV * dt;
+
+      // Score + close-call detection + cull
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        if (!p.passed && p.x + PIPE_W < bird.x) {
+          p.passed = true;
+          score++;
+          sfx.score();
+          hud.textContent = score;
+          hud.classList.remove('pop');
+          void hud.offsetWidth; // restart animation
+          hud.classList.add('pop');
+          // Close-call: bird was threading near the edge of the gap
+          const dTop = bird.y - (p.gapY - p.gapH / 2);
+          const dBot = (p.gapY + p.gapH / 2) - bird.y;
+          const edge = Math.min(dTop, dBot);
+          if (edge < CLOSECALL_THRESHOLD + bird.r) {
+            slowmoTime = Math.max(slowmoTime, SLOWMO_DUR);
+            for (let k = 0; k < 12; k++) {
+              const a = Math.random() * Math.PI * 2;
+              const sp = 60 + Math.random() * 80;
+              sparkles.push({
+                x: bird.x, y: bird.y,
+                vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                life: 0.35, max: 0.35, size: 1.5 + Math.random() * 2,
+              });
+            }
+          }
+        }
+        if (p.x + PIPE_W < -30) pipes.splice(i, 1);
+      }
+      if (hud.textContent === '' && score === 0) hud.textContent = '0';
+
+      // Coins: collect + cull
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.phase += dtRaw * 4;
+        if (!c.taken) {
+          const dx = bird.x - c.x, dy = bird.y - c.y;
+          if (dx * dx + dy * dy < (bird.r + COIN_R) * (bird.r + COIN_R)) {
+            c.taken = true;
+            runCoins++;
+            sfx.coin();
+            coinCountEl.textContent = runCoins;
+            coinHud.classList.remove('pop');
+            void coinHud.offsetWidth;
+            coinHud.classList.add('pop');
+            for (let k = 0; k < 8; k++) {
+              const a = Math.random() * Math.PI * 2;
+              sparkles.push({
+                x: c.x, y: c.y,
+                vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 30,
+                life: 0.4, max: 0.4, size: 2 + Math.random() * 2,
+              });
+            }
+          }
+        }
+        if (c.x < -30 || c.taken) coins.splice(i, 1);
+      }
+
+      // Power-ups: collect + cull
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const pu = powerups[i];
+        pu.phase += dtRaw * 3;
+        const dx = bird.x - pu.x, dy = bird.y - pu.y;
+        if (dx * dx + dy * dy < (bird.r + POWERUP_R) * (bird.r + POWERUP_R)) {
+          if (pu.type === 'shield') shieldTime = 8; // seconds
+          sfx.power();
+          flashAlpha = Math.max(flashAlpha, 0.25);
+          for (let k = 0; k < 16; k++) {
+            const a = Math.random() * Math.PI * 2;
+            sparkles.push({
+              x: pu.x, y: pu.y,
+              vx: Math.cos(a) * 160, vy: Math.sin(a) * 160,
+              life: 0.5, max: 0.5, size: 2 + Math.random() * 2,
+            });
+          }
+          powerups.splice(i, 1);
+          continue;
+        }
+        if (pu.x < -30) powerups.splice(i, 1);
+      }
+
+      if (shieldTime > 0) shieldTime = Math.max(0, shieldTime - dtRaw);
+
+      // Collision
+      for (const p of pipes) {
+        const topH = p.gapY - p.gapH / 2;
+        const botY = p.gapY + p.gapH / 2;
+        if (circleRect(bird.x, bird.y, bird.r, p.x, 0, PIPE_W, topH) ||
+            circleRect(bird.x, bird.y, bird.r, p.x, botY, PIPE_W, PLAY_H - botY)) {
+          die();
+          break;
+        }
+      }
+      // Ceiling + ground
+      if (bird.y - bird.r < 0) { bird.y = bird.r; bird.vy = 0; }
+      if (bird.y + bird.r > PLAY_H) { bird.y = PLAY_H - bird.r; die(); }
+
+      groundOffset = (groundOffset + scrollV * dt) % 48;
+    } else if (state === STATE.DEAD) {
+      // Bird falls and freezes game world
+      bird.vy = Math.min(MAX_VY, bird.vy + GRAVITY * 1.4 * dt);
+      bird.y += bird.vy * dt;
+      bird.rot = Math.min(1.6, bird.rot + dt * 3);
+      if (bird.y + bird.r >= PLAY_H) {
+        bird.y = PLAY_H - bird.r;
+        bird.vy = 0;
+        gameOver();
+      }
+    }
+
+    // Particles (use real time so death feel doesn't stall)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vy += 700 * dtRaw;
+      p.x += p.vx * dtRaw;
+      p.y += p.vy * dtRaw;
+      p.life -= dtRaw;
+      if (p.life <= 0 || p.y > PLAY_H + 30) particles.splice(i, 1);
+    }
+    for (let i = trailPuffs.length - 1; i >= 0; i--) {
+      const t = trailPuffs[i];
+      t.x += t.vx * dtRaw;
+      t.y += t.vy * dtRaw;
+      t.life -= dtRaw;
+      if (t.life <= 0) trailPuffs.splice(i, 1);
+    }
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const s = sparkles[i];
+      s.vx *= (1 - dtRaw * 1.5);
+      s.vy *= (1 - dtRaw * 1.5);
+      s.x += s.vx * dtRaw;
+      s.y += s.vy * dtRaw;
+      s.life -= dtRaw;
+      if (s.life <= 0) sparkles.splice(i, 1);
+    }
+
+    // Shake + flash decay (real time)
+    if (shake > 0) shake = Math.max(0, shake - dtRaw * 40);
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dtRaw * 2.2);
+    shakeSeed += dtRaw;
+  }
+
+  // --- Render ---------------------------------------------------------------
+  function dayPhase() {
+    // 0 = day, 1 = night, smooth ping-pong
+    const t = (score % (DAYNIGHT_CYCLE_SCORES * 2)) / DAYNIGHT_CYCLE_SCORES;
+    return t <= 1 ? t : 2 - t;
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpColor(c1, c2, t) {
+    return [lerp(c1[0], c2[0], t) | 0, lerp(c1[1], c2[1], t) | 0, lerp(c1[2], c2[2], t) | 0];
+  }
+  function rgb(c) { return `rgb(${c[0]},${c[1]},${c[2]})`; }
+
+  const SKY_DAY_TOP = [110, 200, 255];
+  const SKY_DAY_BOT = [205, 238, 255];
+  const SKY_NIGHT_TOP = [8, 14, 40];
+  const SKY_NIGHT_BOT = [58, 52, 110];
+  const CLOUD_DAY  = [255, 255, 255];
+  const CLOUD_NIGHT = [180, 180, 210];
+
+  function drawSky(p) {
+    const top = lerpColor(SKY_DAY_TOP, SKY_NIGHT_TOP, p);
+    const bot = lerpColor(SKY_DAY_BOT, SKY_NIGHT_BOT, p);
+    const sky = ctx.createLinearGradient(0, 0, 0, PLAY_H);
+    sky.addColorStop(0, rgb(top));
+    sky.addColorStop(1, rgb(bot));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, VW, PLAY_H);
+  }
+
+  function drawStars(p) {
+    if (p < 0.1) return;
+    const a = Math.min(1, (p - 0.1) / 0.6);
+    for (const s of stars) {
+      const twink = 0.55 + 0.45 * Math.sin(s.twinkle);
+      ctx.globalAlpha = a * twink;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCloud(c, cloudColor) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = cloudColor;
+    const s = c.s;
+    ctx.beginPath();
+    ctx.arc(c.x,          c.y,       18 * s, 0, Math.PI * 2);
+    ctx.arc(c.x + 18 * s, c.y - 6*s, 22 * s, 0, Math.PI * 2);
+    ctx.arc(c.x + 38 * s, c.y,       18 * s, 0, Math.PI * 2);
+    ctx.arc(c.x + 22 * s, c.y + 8*s, 18 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCoin(c) {
+    const r = COIN_R;
+    const wob = Math.abs(Math.cos(c.phase)); // 0..1 — gives the "spinning coin" flatten
+    ctx.save();
+    ctx.translate(c.x, c.y + Math.sin(c.phase * 0.5) * 3);
+    // glow
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = 'rgba(255,207,58,.5)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // coin body (ellipse for spin)
+    const grad = ctx.createRadialGradient(-r*0.3, -r*0.3, 1, 0, 0, r);
+    grad.addColorStop(0, '#fff3a8');
+    grad.addColorStop(0.6, '#ffcf3a');
+    grad.addColorStop(1, '#a77900');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * Math.max(0.2, wob), r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // inner ring
+    ctx.strokeStyle = 'rgba(255,255,255,.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.6 * Math.max(0.2, wob), r * 0.6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPowerup(pu) {
+    ctx.save();
+    const bob = Math.sin(pu.phase) * 4;
+    ctx.translate(pu.x, pu.y + bob);
+    // outer glow
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = '#6fd6ff';
+    ctx.beginPath();
+    ctx.arc(0, 0, POWERUP_R + 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // body
+    const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, POWERUP_R);
+    g.addColorStop(0, '#e8f8ff');
+    g.addColorStop(0.5, '#7fd0ff');
+    g.addColorStop(1, '#2272c7');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, POWERUP_R, 0, Math.PI * 2);
+    ctx.fill();
+    // shield emblem
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(6, -3);
+    ctx.lineTo(6, 2);
+    ctx.lineTo(0, 7);
+    ctx.lineTo(-6, 2);
+    ctx.lineTo(-6, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawShieldBubble() {
+    if (shieldTime <= 0) return;
+    const pulse = 0.85 + 0.15 * Math.sin(elapsed * 10);
+    const fadeTail = shieldTime < 1.5 ? (0.3 + 0.7 * Math.abs(Math.sin(elapsed * 20))) : 1;
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.globalAlpha = 0.35 * fadeTail;
+    const g = ctx.createRadialGradient(0, 0, SHIELD_PULSE_R * 0.4, 0, 0, SHIELD_PULSE_R * pulse);
+    g.addColorStop(0, 'rgba(130,210,255,0)');
+    g.addColorStop(0.6, 'rgba(130,210,255,.45)');
+    g.addColorStop(1, 'rgba(130,210,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, SHIELD_PULSE_R * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.75 * fadeTail;
+    ctx.strokeStyle = 'rgba(180,230,255,.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, SHIELD_PULSE_R * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSparkles() {
+    for (const s of sparkles) {
+      const a = Math.max(0, s.life / s.max);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#fff8c8';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBird() {
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(bird.rot);
+
+    // Body shadow
+    ctx.fillStyle = 'rgba(0,0,0,.15)';
+    ctx.beginPath();
+    ctx.ellipse(2, 4, 20, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    const grad = ctx.createLinearGradient(0, -18, 0, 18);
+    grad.addColorStop(0, '#ffe066');
+    grad.addColorStop(1, '#ffb020');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Belly
+    ctx.fillStyle = '#fff3b8';
+    ctx.beginPath();
+    ctx.ellipse(-2, 5, 12, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wing (flap animation)
+    const wf = Math.sin(elapsed * 18) * 0.5 + 0.5;
+    const wing = bird.flapPhase > 0 ? 1 - bird.flapPhase : wf;
+    ctx.save();
+    ctx.translate(-4, 2);
+    ctx.rotate((-0.4 + wing * 0.8));
+    ctx.fillStyle = '#ff9a1a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Eye
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(8, -4, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(9, -4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Beak
+    ctx.fillStyle = '#ff5a1f';
+    ctx.beginPath();
+    ctx.moveTo(14, -2);
+    ctx.lineTo(24, 0);
+    ctx.lineTo(14, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawPipe(p) {
+    const topH = p.gapY - p.gapH / 2;
+    const botY = p.gapY + p.gapH / 2;
+    const botH = PLAY_H - botY;
+
+    const grad = ctx.createLinearGradient(p.x, 0, p.x + PIPE_W, 0);
+    grad.addColorStop(0,   '#4ec24e');
+    grad.addColorStop(0.5, '#8ce07a');
+    grad.addColorStop(1,   '#3aa03a');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(p.x, 0, PIPE_W, topH);
+    ctx.fillRect(p.x, botY, PIPE_W, botH);
+
+    // Rims
+    ctx.fillStyle = '#2e7a2e';
+    ctx.fillRect(p.x - 4, topH - 18, PIPE_W + 8, 18);
+    ctx.fillRect(p.x - 4, botY, PIPE_W + 8, 18);
+    ctx.fillStyle = '#5fbe5f';
+    ctx.fillRect(p.x - 4, topH - 18, PIPE_W + 8, 4);
+    ctx.fillRect(p.x - 4, botY, PIPE_W + 8, 4);
+
+    // Highlight stripe
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.fillRect(p.x + 8, 0, 6, topH);
+    ctx.fillRect(p.x + 8, botY, 6, botH);
+  }
+
+  function drawGround() {
+    const y = PLAY_H;
+    // dirt
+    ctx.fillStyle = '#d9a95c';
+    ctx.fillRect(0, y, VW, GROUND_H);
+    // grass band
+    const grad = ctx.createLinearGradient(0, y, 0, y + 24);
+    grad.addColorStop(0, '#7fc24a');
+    grad.addColorStop(1, '#4e8e2e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y, VW, 24);
+    // stripes (scroll)
+    ctx.fillStyle = '#b67c2e';
+    for (let x = -groundOffset; x < VW; x += 48) {
+      ctx.fillRect(x, y + 30, 24, 6);
+      ctx.fillRect(x + 24, y + 46, 24, 6);
+      ctx.fillRect(x, y + 62, 24, 6);
+      ctx.fillRect(x + 24, y + 78, 24, 6);
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const a = Math.max(0, p.life / p.max);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTrail() {
+    for (const t of trailPuffs) {
+      const a = Math.max(0, t.life / t.max) * 0.35;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, VW, VH);
+
+    const p = dayPhase();
+    drawSky(p);
+    drawStars(p);
+
+    // Shake
+    let sx = 0, sy = 0;
+    if (shake > 0) {
+      sx = (Math.sin(shakeSeed * 80) * shake) * (Math.random() * 0.5 + 0.5);
+      sy = (Math.cos(shakeSeed * 70) * shake) * (Math.random() * 0.5 + 0.5);
+    }
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const cloudColor = rgb(lerpColor(CLOUD_DAY, CLOUD_NIGHT, p));
+    for (const c of clouds) drawCloud(c, cloudColor);
+    drawTrail();
+    for (const pw of powerups) drawPowerup(pw);
+    for (const co of coins) drawCoin(co);
+    for (const pi of pipes) drawPipe(pi);
+    drawGround();
+    drawShieldBubble();
+    drawBird();
+    drawSparkles();
+    drawParticles();
+
+    ctx.restore();
+
+    // Slow-mo vignette
+    if (slowmoTime > 0) {
+      const a = Math.min(0.35, slowmoTime / SLOWMO_DUR * 0.35);
+      const vg = ctx.createRadialGradient(VW/2, VH/2, VW*0.25, VW/2, VH/2, VW*0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(20,40,80,${a})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, VW, VH);
+    }
+
+    // White flash
+    if (flashAlpha > 0) {
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.globalAlpha = 1;
+    }
+
+    // "Get Ready" prompt
+    if (state === STATE.READY) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.strokeStyle = 'rgba(0,0,0,.25)';
+      ctx.lineWidth = 4;
+      ctx.font = '800 28px -apple-system, Segoe UI, system-ui, sans-serif';
+      ctx.strokeText('Tap to Flap', VW / 2, VH * 0.25);
+      ctx.fillText('Tap to Flap', VW / 2, VH * 0.25);
+      ctx.restore();
+    }
+  }
+
+  // --- Main loop ------------------------------------------------------------
+  let last = performance.now();
+  function frame(now) {
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.05) dt = 0.05; // clamp on tab-blur jumps
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame((t) => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
