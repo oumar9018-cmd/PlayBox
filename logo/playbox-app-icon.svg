@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PlayBox app icon">
+  <title>PlayBox app icon</title>
+  <g transform="scale(4.2667)">
+  <defs>
+    <linearGradient id="pba-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B7CFF"/><stop offset="1" stop-color="#5546F0"/>
+    </linearGradient>
+    <linearGradient id="pba-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C9B8FF"/><stop offset="1" stop-color="#7C6CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#pba-bg)"/>
+  <circle cx="16" cy="20" r="3" fill="#ffffff" opacity=".55"/>
+  <circle cx="104" cy="16" r="2.4" fill="#ffffff" opacity=".5"/>
+  <circle cx="108" cy="102" r="3.4" fill="#ffffff" opacity=".4"/>
+  <circle cx="12" cy="96" r="2.6" fill="#ffffff" opacity=".45"/>
+  <ellipse cx="60" cy="112" rx="30" ry="5.5" fill="#171735" opacity=".18"/>
+  <rect x="57.5" y="14" width="5" height="16" rx="2.5" fill="#5546F0"/>
+  <path d="M60 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L60 15.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7Z"
+        fill="#FFC400" stroke="#ffffff" stroke-width="1.6"/>
+  <rect x="6" y="66" width="13" height="28" rx="6.5" fill="url(#pba-body)" transform="rotate(-14 12 80)"/>
+  <circle cx="8" cy="95" r="7.5" fill="#FF5A4E"/>
+  <rect x="95" y="66" width="13" height="28" rx="6.5" fill="url(#pba-body)" transform="rotate(14 101 80)"/>
+  <circle cx="106" cy="95" r="7.5" fill="#FF5A4E"/>
+  <rect x="38" y="104" width="16" height="9" rx="4.5" fill="#5546F0"/>
+  <rect x="66" y="104" width="16" height="9" rx="4.5" fill="#5546F0"/>
+  <rect x="20" y="28" width="80" height="80" rx="30" fill="url(#pba-body)"/>
+  <rect x="20" y="28" width="80" height="80" rx="30" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+  <rect x="11" y="52" width="13" height="26" rx="6.5" fill="#FF5A4E"/>
+  <rect x="96" y="52" width="13" height="26" rx="6.5" fill="#FF5A4E"/>
+  <rect x="31" y="41" width="58" height="47" rx="20" fill="#171735"/>
+  <rect x="31" y="41" width="58" height="47" rx="20" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.6"/>
+  <ellipse cx="48" cy="49" rx="13" ry="5" fill="#ffffff" opacity=".10"/>
+  <ellipse cx="47" cy="58" rx="6.5" ry="9" fill="#ffffff"/>
+  <ellipse cx="73" cy="58" rx="6.5" ry="9" fill="#ffffff"/>
+  <circle cx="48.5" cy="55" r="2.4" fill="#171735"/>
+  <circle cx="74.5" cy="55" r="2.4" fill="#171735"/>
+  <path d="M50 72q10 9 20 0" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="38" cy="70" r="5" fill="#FF8FA3" opacity=".75"/>
+  <circle cx="82" cy="70" r="5" fill="#FF8FA3" opacity=".75"/>
+  <circle cx="60" cy="98" r="8.5" fill="#ffffff"/>
+  <path d="M57 93.5v9l8-4.5Z" fill="#5546F0"/>
+  </g>
+</svg>

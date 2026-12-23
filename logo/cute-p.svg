@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="PlayBox cute P logo">
+<title>PlayBox cute P logo</title>
+<defs>
+<linearGradient id="pbGrad" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#8B7CFF"/>
+<stop offset=".45" stop-color="#5B4BF5"/>
+<stop offset=".78" stop-color="#9646E6"/>
+<stop offset="1" stop-color="#FF5A4E"/>
+</linearGradient>
+</defs>
+<!-- P body: stem + bowl -->
+<rect x="60" y="34" width="54" height="174" rx="27" fill="url(#pbGrad)"/>
+<ellipse cx="133" cy="96" rx="73" ry="62" fill="url(#pbGrad)"/>
+<!-- face -->
+<ellipse cx="143" cy="98" rx="45" ry="42" fill="#FFF6EE"/>
+<!-- blush -->
+<ellipse cx="114.5" cy="109.5" rx="8.5" ry="5.5" fill="#FF8CA0" opacity=".65"/>
+<ellipse cx="174.5" cy="109.5" rx="8.5" ry="5.5" fill="#FF8CA0" opacity=".65"/>
+<!-- eyes -->
+<circle cx="126" cy="86" r="7.6" fill="#241B3A"/>
+<circle cx="162" cy="86" r="7.6" fill="#241B3A"/>
+<circle cx="127.5" cy="82.5" r="2.6" fill="#FFFFFF"/>
+<circle cx="163.5" cy="82.5" r="2.6" fill="#FFFFFF"/>
+<!-- play button -->
+<polygon points="132.6,98.5 132.6,131.5 162.3,115" fill="#FF5A4E" stroke="#FF5A4E" stroke-width="6" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,7 @@
+# screenshots and local test output
+screenshots/
+*.png
+*.gif
+*.webm
+__pycache__/
+.DS_Store
