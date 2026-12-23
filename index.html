@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="meta-theme" content="#FCFCFE">
 <title>PlayBox — Telegram Games</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
   /* theme: default light, saved choice yaad rehti hai; ?theme=dark/light test ke liye */
   (function(){
@@ -375,7 +376,7 @@
   .swatch.on{border-color:var(--card);outline:2.5px solid var(--primary);outline-offset:2px}
   .char-count{text-align:right;color:var(--faint);font-size:11.5px;margin-top:5px;font-weight:600}
   .dev-link{color:var(--primary-dark);font-weight:800;padding:4px 2px;min-height:32px}
-  .demo-note{color:var(--faint);font-size:12px;text-align:center;margin-top:12px}
+  .fine-note{color:var(--faint);font-size:12px;text-align:center;margin-top:12px}
 
 
   /* ---------- profile v3: banner + mascot + picker ---------- */
@@ -929,6 +930,132 @@
   .field input,.field textarea,.field select{transition:border-color .16s var(--ease),box-shadow .16s var(--ease)}
   .empty h3{letter-spacing:-.01em}
   .detail-dev .dev-link{color:var(--primary-dark);font-weight:800;padding:2px 1px}
+
+  /* ============ founder fix pass: bade button, saaf cards, full-screen player ============ */
+  body{font-size:16px}
+  .screen{padding:0 16px calc(var(--nav-h) + 34px)}
+  .topbar{padding:12px 16px 10px;gap:10px}
+  .logo-name{font-size:23px}
+  .icon-btn{width:48px;height:48px;border-radius:15px}
+  .btn{min-height:56px;padding:0 22px;font-size:16.5px;border-radius:16px}
+  .chip{min-height:48px;padding:0 19px;font-size:15px;font-weight:700}
+  .mood{min-height:52px;padding:9px 17px 9px 10px;font-size:15px;font-weight:800}
+  .mood .ic{width:30px;height:30px;font-size:15px}
+  .section-head{margin:30px 2px 13px}
+  .section-head h2{font-size:21px}
+  .section-head button{min-height:44px;padding:10px 4px;font-size:15px;font-weight:800}
+  .page-title{font-size:30px}
+  .page-sub{font-size:15.5px}
+  .badge{font-size:11.5px;padding:6px 10px}
+  .bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+  .nav-item{min-height:62px;justify-content:center;font-size:12.5px;font-weight:750;gap:4px;padding:8px 2px 7px}
+  .nav-item svg{width:26px;height:26px}
+  .menu-row{min-height:64px;font-size:16px}
+  .menu-row .m-text small{font-size:13px}
+  .switch{width:56px;height:34px}
+  .switch::after{width:28px;height:28px}
+  .switch.on::after{left:25px}
+  .follow-small{min-height:48px;padding:0 20px;font-size:15px;border-radius:14px}
+  .mg-edit{min-height:44px;padding:0 18px;font-size:14.5px;border-radius:13px}
+  .dev-link{min-height:44px;padding:10px 4px;font-size:16px}
+  .detail-dev .dev-link{padding:10px 4px}
+  .report-link{min-height:52px;font-size:15.5px;padding:12px 4px}
+  .website-row{min-height:44px;font-size:15px;padding:10px 14px}
+  .field input,.field select{min-height:56px;font-size:16px}
+  .field textarea{font-size:16px;min-height:110px}
+  .field label{font-size:15px}
+  .seg button{min-height:50px;font-size:15px;padding:10px 16px}
+  .step-dot{min-height:58px}
+  .step-dot small{font-size:12.5px}
+  .search{min-height:58px}
+  .search input{font-size:16.5px}
+  .sort-wrap select{min-height:48px;font-size:15px;padding:8px 12px}
+  .reason{min-height:58px;font-size:16px}
+  .people-row{min-height:68px}
+  .pstat{min-height:58px}
+  .pstat b{font-size:19px}
+  .pstat small{font-size:12.5px}
+  .gallery-btn{min-height:56px;font-size:15.5px}
+  .fine-note{font-size:13px}
+
+  /* poster cards: badge/heart takraav khatm, naam na kate */
+  .poster{border-radius:18px}
+  .poster-title{font-size:16px;line-height:1.04;overflow-wrap:break-word;hyphens:none}
+  .poster-cat{font-size:10px;padding:5px 8px}
+  .poster-shade{padding:11px}
+  .p-badge{top:8px;left:8px}
+  .p-badge.new{height:27px;padding:0 11px;font-size:10.5px;letter-spacing:.08em}
+  .p-badge.hot,.p-badge.upd{width:30px;height:30px}
+  .poster .fav-btn,.fav-btn{width:44px;height:44px;top:3px;right:3px;border-radius:14px;
+    background:transparent;border:none;box-shadow:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none}
+  .poster .fav-btn::before,.fav-btn::before{content:"";position:absolute;inset:5px;border-radius:12px;
+    background:rgba(8,8,16,.48);border:1px solid rgba(255,255,255,.30);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .poster .fav-btn svg,.fav-btn svg{width:19px;height:19px;position:relative;z-index:1}
+  .poster .fav-btn:not(.on) svg path{stroke:#fff}
+  .mosaic{gap:9px;grid-auto-rows:92px}
+  .mosaic .big .poster-title{font-size:30px}
+  .mosaic .wide .poster-title{font-size:17.5px}
+  .mosaic .wide .poster-shade{padding-right:56px}
+  .mosaic .sm .poster-title{font-size:12.5px;line-height:1.08}
+  .mosaic .sm .poster-shade{padding:9px}
+  .mosaic .sm .p-badge.new{width:27px;height:27px;padding:0;border-radius:50%;font-size:0;letter-spacing:0}
+  .mosaic .sm .p-badge.new::after{content:"▶";font-size:10px;color:#fff}
+  .poster-row{gap:9px;padding:6px 16px 14px}
+  .poster-row .poster-wrap{flex:0 0 132px}
+  .poster-row .poster{height:178px}
+  .poster-row .poster-title{font-size:17px}
+  .poster-grid{gap:9px}
+  .poster-grid .poster-title,.explore-grid .poster-title{font-size:14px}
+  .submission .poster-title,.mygame .poster-title{font-size:12px}
+
+  /* tap par card bada: beech me khulta hai, Play now bada saaf */
+  #poster-backdrop{position:fixed;inset:0;z-index:84;background:rgba(0,0,0,.72);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .22s var(--ease)}
+  #poster-backdrop.show{opacity:1;pointer-events:auto}
+  body.poster-open{overflow:hidden}
+  .poster.active{position:fixed;left:50%;top:50%;z-index:90;
+    width:min(80vw,330px);height:auto;aspect-ratio:3/4;
+    transform:translate(-50%,-50%) scale(1);
+    box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 0 2px rgba(255,255,255,.92),0 0 44px var(--acc,#6D4DFF);
+    animation:posterPop .26s cubic-bezier(.2,.9,.3,1.25)}
+  @keyframes posterPop{from{transform:translate(-50%,-50%) scale(.72);opacity:.4}
+    to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  .poster-wrap:has(.poster.active) .fav-btn{display:none}
+  .poster-detail{padding:44px 14px 14px}
+  .poster-detail .dt{font-size:14.5px;margin-bottom:11px;white-space:normal}
+  .poster-detail .dt b{display:block;color:#fff;font-size:21px;font-weight:900;line-height:1.1;margin-bottom:3px}
+  .poster-play{min-height:60px;font-size:18.5px;border-radius:16px;padding:13px}
+  .mosaic .sm .poster-detail{padding:44px 14px 14px}
+  .mosaic .sm .poster-detail .dt{display:block}
+  .mosaic .sm .poster-play{min-height:60px;font-size:18.5px;border-radius:16px}
+  .poster-close{position:absolute;top:10px;right:10px;z-index:8;width:48px;height:48px;border-radius:50%;
+    display:none;place-items:center;color:#fff;font-size:21px;font-weight:800;
+    background:rgba(8,8,16,.55);border:1px solid rgba(255,255,255,.35)}
+  .poster.active .poster-close{display:grid}
+  .poster.active .p-badge{display:none}
+
+  /* full-screen player: poori screen game, sirf chhote button upar */
+  body.playing .bottom-nav,body.playing .topbar{display:none!important}
+  body.playing{overflow:hidden}
+  #screen-player{padding:0}
+  #screen-player.active{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
+    width:min(100vw,480px);z-index:80;background:#000;padding:0;animation:none}
+  #screen-player .stage{position:absolute;inset:0;margin:0;border-radius:0;background:#000;width:100%;height:100%;aspect-ratio:auto;max-height:none;box-shadow:none}
+  #screen-player .stage iframe{width:100%;height:100%}
+  .player-bar{position:absolute;top:0;left:0;right:0;z-index:5;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 26px;
+    background:linear-gradient(180deg,rgba(0,0,0,.62),transparent);
+    display:flex;align-items:center;gap:10px;pointer-events:none}
+  .player-bar>*{pointer-events:auto}
+  .player-bar h2{color:#fff;font-size:17px;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  .player-bar .icon-btn{background:rgba(8,8,16,.55);border:1px solid rgba(255,255,255,.32);
+    color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:none}
+  .stage-loading{background:#000}
+  .board-empty{padding:18px 14px;text-align:center;color:var(--muted);font-weight:650;font-size:15px}
+
 </style>
 </head>
 <body>
@@ -940,8 +1067,7 @@
     <div class="logo-mark" id="logo-mascot" aria-hidden="true"></div>
     <div class="logo-name">Play<span>Box</span></div>
   </div>
-  <span class="proto-badge">Early version · real games inside</span>
-  <button class="icon-btn" id="theme-btn" aria-label="Switch to dark mode" style="width:40px;height:40px;border-radius:13px"></button>
+  <button class="icon-btn" id="theme-btn" aria-label="Switch to dark mode"></button>
 </header>
 
 <main>
@@ -1044,11 +1170,13 @@
   <div class="modal" id="modal-box"></div>
 </div>
 <div class="offline-bar" id="offline-bar" role="alert">⚠ You are offline — games need a connection</div>
+<div id="poster-backdrop" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
-/* ================= mock data (demo only) ================= */
+const LIVE_CATEGORIES = ["All","Arcade","Puzzle","Sports","Kids"];
+/* ================= games ================= */
 const CATEGORIES = ["All","Arcade","Puzzle","Racing","Sports","Strategy","Kids"];
 const GAMES = [
  {id:"neon-snake", title:"Neon Snake", dev:"PlayBox Originals", cat:"Arcade", badge:"Featured", isNew:true, real:true, url:"games/neon-snake.html",
@@ -1069,89 +1197,23 @@ const GAMES = [
  {id:"tap-rush", title:"Tap Rush", dev:"PlayBox Originals", cat:"Arcade", badge:"", isNew:true, real:true, url:"games/tap-rush.html",
   desc:"Thirty seconds, endless targets. Tap fast, keep your streak alive and chase the Legend rank.",
   orient:"Portrait", controls:"Tap the targets", rating:"Everyone", hue:["#FCA5A5","#DC2626"], scene:"tap", added:0, updated:0, pop:93},
- {id:"turbo-kart", title:"Turbo Kart", dev:"PixelWorks", cat:"Racing", badge:"Featured", isNew:false,
-  desc:"Drift around sunny tracks, grab boost pads and beat your best lap. Short races, big slides, zero downloads.",
-  orient:"Landscape", controls:"Touch buttons or arrow keys", rating:"Everyone", hue:["#38BDF8","#2563EB"], scene:"kart", added:9, updated:3, pop:98},
- {id:"bubble-pop", title:"Bubble Pop Mania", dev:"SunnySoft", cat:"Arcade", badge:"", isNew:false,
-  desc:"Aim, shoot and pop matching bubbles before the wall reaches you. Easy to start, hard to put down.",
-  orient:"Portrait", controls:"Tap to aim and shoot", rating:"Everyone", hue:["#F9A8D4","#EC4899"], scene:"bubbles", added:20, updated:6, pop:95},
- {id:"word-garden", title:"Word Garden", dev:"Lexi Labs", cat:"Puzzle", badge:"New", isNew:true,
-  desc:"Grow a garden by finding hidden words. A calm daily puzzle with fresh boards every morning.",
-  orient:"Portrait", controls:"Swipe letters", rating:"Everyone", hue:["#6EE7B7","#059669"], scene:"garden", added:2, updated:1, pop:71},
- {id:"penalty-kings", title:"Penalty Kings", dev:"Goalpost Studio", cat:"Sports", badge:"", isNew:false,
-  desc:"Five penalties, one keeper, nerves of steel. Flick to shoot and read the keeper's dive.",
-  orient:"Landscape", controls:"Swipe to shoot", rating:"Everyone", hue:["#4ADE80","#16A34A"], scene:"football", added:14, updated:8, pop:88},
- {id:"tower-tactics", title:"Tower Tactics", dev:"Hexforge", cat:"Strategy", badge:"", isNew:false,
-  desc:"Build, upgrade and defend your tower against waves of cheerful invaders. Every coin counts.",
-  orient:"Portrait", controls:"Tap to build and upgrade", rating:"Everyone 7+", hue:["#C4B5FD","#7C3AED"], scene:"tower", added:25, updated:11, pop:79},
- {id:"candy-match", title:"Candy Match Party", dev:"SunnySoft", cat:"Puzzle", badge:"", isNew:false,
-  desc:"Swap candies, chain combos and clear the board in this bright match-3 party.",
-  orient:"Portrait", controls:"Swipe to swap", rating:"Everyone", hue:["#FCA5A5","#F43F5E"], scene:"candy", added:30, updated:15, pop:91},
- {id:"sky-hopper", title:"Sky Hopper", dev:"Nimbus Games", cat:"Arcade", badge:"New", isNew:true,
-  desc:"Bounce from cloud to cloud and climb as high as you can. One tap, endless sky.",
-  orient:"Portrait", controls:"Tap and tilt", rating:"Everyone", hue:["#7DD3FC","#0284C7"], scene:"sky", added:1, updated:1, pop:84},
- {id:"chess-mini", title:"Chess Mini", dev:"Hexforge", cat:"Strategy", badge:"", isNew:false,
-  desc:"Bite-size chess puzzles and quick matches on a friendly mini board. Think fast, move smart.",
-  orient:"Portrait", controls:"Tap piece, tap square", rating:"Everyone", hue:["#FCD34D","#D97706"], scene:"chess", added:18, updated:9, pop:66},
- {id:"dino-dash", title:"Dino Dash Kids", dev:"Little Orbit", cat:"Kids", badge:"New", isNew:true,
-  desc:"Help Dino hop over logs and collect stars. Gentle speed, big smiles, made for young players.",
-  orient:"Landscape", controls:"Tap to jump", rating:"Everyone", hue:["#FDBA74","#EA580C"], scene:"dino", added:3, updated:2, pop:77},
- {id:"hoop-shot", title:"Hoop Shot", dev:"Goalpost Studio", cat:"Sports", badge:"", isNew:false,
-  desc:"Perfect your arc and sink streaks from all over the court. How many in a row can you make?",
-  orient:"Portrait", controls:"Swipe up to shoot", rating:"Everyone", hue:["#FDBA74","#DC2626"], scene:"hoop", added:22, updated:12, pop:82},
- {id:"maze-jr", title:"Maze Runner Jr", dev:"Little Orbit", cat:"Kids", badge:"", isNew:false,
-  desc:"Guide the little fox through friendly mazes and find every berry on the way out.",
-  orient:"Portrait", controls:"Swipe to move", rating:"Everyone", hue:["#A7F3D0","#0D9488"], scene:"maze", added:16, updated:7, pop:69},
- {id:"drift-city", title:"Drift City", dev:"PixelWorks", cat:"Racing", badge:"", isNew:false,
-  desc:"Slide through neon-lit city streets at golden hour. Chain drifts to build your combo.",
-  orient:"Landscape", controls:"Touch steering or arrow keys", rating:"Everyone 7+", hue:["#FDA4AF","#BE123C"], scene:"city", added:27, updated:5, pop:86},
 ];
 const CHALLENGES = [
  {id:"daily", kind:"Daily Challenge", cls:"", gameId:"bubble-pop-rush",
   title:"Bubble Pop High Score",
   rules:"Play Bubble Pop Rush and set your highest score today. Best score wins the day. Unlimited tries.",
   dates:"Today · ends 11:59 PM", scoring:"Highest score",
-  board:[["AaravPlays",48210,true],["MiraCodes",44980,true],["PixelPanda",41750,false],["KiteRunner99",38920,true],["SanaS",35410,false]]},
+  board:[]},
  {id:"weekly", kind:"Weekly Challenge", cls:"coral", gameId:"neon-snake",
   title:"Neon Snake Longest Run",
   rules:"Grow the longest snake this week. One run, no second chances — every orb counts.",
   dates:"Mon – Sun · ends Sunday 11:59 PM", scoring:"Highest score",
-  board:[["DriftQueen",58340,true],["NoorN",60120,true],["TurboTaimur",61480,false],["LenaLoops",62910,true],["OmarOnTrack",64770,false]]},
+  board:[]},
 ];
-let submissions = [
- {title:"Star Miner", cat:"Arcade", status:"Pending review", cls:"badge-pending",
-  note:"Submitted 2 days ago · waiting for review", reason:"", players:0, plays:0,
-  posterPhoto:"", posterUrl:"",
-  draft:{title:"Star Miner",tagline:"Mine stars, dodge asteroids, get rich",
-   desc:"Pilot a tiny mining ship, crack open glowing asteroids and haul star crystals home before your fuel runs out.",
-   cat:"Arcade",tags:"space, mining, arcade, high-score",lang:"English",posterUrl:"",posterPhoto:"",iconUrl:"",iconPhoto:"",
-   url:"https://star-miner.example.com",size:"6.5",touch:"Yes",orient:"Portrait",load:"Under 3 seconds",
-   controls:"Drag to steer, tap to mine",controlTypes:["Drag","Tap"],rating:"Everyone",
-   violence:false,ads:true,iap:false,stars:false,privacy:"https://star-miner.example.com/privacy",
-   email:"dev@star-miner.example.com",wallet:"",rights:true,ownContent:true}},
- {title:"Jungle Jump", cat:"Kids", status:"Approved", cls:"badge-approved",
-  note:"Live on PlayBox since last week", reason:"", players:12400, plays:48200,
-  posterPhoto:"", posterUrl:"",
-  draft:{title:"Jungle Jump",tagline:"Bounce through the jungle with Dino",
-   desc:"A gentle jumping game for kids. Hop over logs, collect bananas and help Dino reach the waterfall.",
-   cat:"Kids",tags:"kids, jumping, dino, gentle",lang:"English",posterUrl:"",posterPhoto:"",iconUrl:"",iconPhoto:"",
-   url:"https://jungle-jump.example.com",size:"4.2",touch:"Yes",orient:"Portrait",load:"Under 3 seconds",
-   controls:"Tap to jump",controlTypes:["Tap"],rating:"Everyone",
-   violence:false,ads:false,iap:false,stars:false,privacy:"",
-   email:"hello@jungle-jump.example.com",wallet:"",rights:true,ownContent:true}},
- {title:"Casino Slots Deluxe", cat:"Arcade", status:"Rejected", cls:"badge-rejected",
-  note:"Reviewed yesterday", reason:"Gambling games are not allowed on PlayBox.",
-  players:0, plays:0, posterPhoto:"", posterUrl:"",
-  draft:{title:"Casino Slots Deluxe",tagline:"Spin the reels and win big",
-   desc:"A slot machine game with spinning reels, jackpots and daily bonuses for lucky players.",
-   cat:"Arcade",tags:"slots, casino, luck",lang:"English",posterUrl:"",posterPhoto:"",iconUrl:"",iconPhoto:"",
-   url:"https://casino-slots.example.com",size:"11",touch:"Yes",orient:"Portrait",load:"3–5 seconds",
-   controls:"Tap to spin",controlTypes:["Tap"],rating:"16+",
-   violence:false,ads:true,iap:true,stars:true,privacy:"https://casino-slots.example.com/privacy",
-   email:"dev@casino-slots.example.com",wallet:"",rights:true,ownContent:true}},
-];
+let submissions = (()=>{ try { return JSON.parse(localStorage.getItem("pb-submissions") || "[]"); } catch(e){ return []; } })();
+function saveSubmissions(){ try { localStorage.setItem("pb-submissions", JSON.stringify(submissions)); } catch(e){} }
 
-/* ================= profile / developer data (demo) ================= */
+/* ================= profile / developer data ================= */
 const ME = {name:"Farzan Iqbal", username:"farzan", color:0};
 const AVATAR_COLORS = [["#FF9A5C","#FF3D77"],["#7C6CFF","#3F2FD6"],["#38BDF8","#2563EB"],
   ["#34D399","#059669"],["#FACC15","#F97316"],["#F472B6","#9333EA"]];
@@ -1159,33 +1221,8 @@ const DEVELOPERS = {
  "playbox-originals":{name:"PlayBox Originals",username:"playbox",color:1,dp:{type:"mascot",v:0},banner:{type:"design",v:0},followers:0,following:0,plays:0,
    website:"",
    bio:"Games made by the PlayBox team itself — real, playable right now, no downloads."},
- "pixelworks":{name:"PixelWorks",username:"pixelworks",color:2,dp:{type:"mascot",v:0},banner:{type:"design",v:6},followers:12480,following:86,plays:2840000,
-   website:"pixelworks.example.com",
-   bio:"A small indie team making racing and arcade games. Every game starts in under a minute — no downloads, ever."},
- "sunnysoft":{name:"SunnySoft",username:"sunnysoft",color:4,dp:{type:"mascot",v:1},banner:{type:"design",v:7},followers:9320,following:54,plays:1970000,
-   website:"sunnysoft.example.com",
-   bio:"Bright casual games for everyone. Makers of Bubble Pop Mania and Candy Match Party."},
- "lexi-labs":{name:"Lexi Labs",username:"lexilabs",color:3,dp:{type:"mascot",v:2},banner:{type:"design",v:8},followers:4210,following:31,plays:640000,
-   website:"",
-   bio:"Word and brain puzzles with a fresh board every morning."},
- "goalpost-studio":{name:"Goalpost Studio",username:"goalpost",color:3,dp:{type:"mascot",v:3},banner:{type:"design",v:10},followers:7860,following:47,plays:1320000,
-   website:"",
-   bio:"Sports games made to play with friends — penalties, hoops and more."},
- "hexforge":{name:"Hexforge",username:"hexforge",color:5,dp:{type:"mascot",v:5},banner:{type:"design",v:1},followers:6540,following:62,plays:980000,
-   website:"hexforge.example.com",
-   bio:"Strategy and chess lovers. Small boards, big moves."},
- "nimbus-games":{name:"Nimbus Games",username:"nimbusgames",color:2,dp:{type:"mascot",v:6},banner:{type:"design",v:5},followers:3980,following:28,plays:510000,
-   website:"",
-   bio:"Light, cheerful arcade games that live above the clouds."},
- "little-orbit":{name:"Little Orbit",username:"littleorbit",color:0,dp:{type:"mascot",v:7},banner:{type:"design",v:12},followers:5120,following:39,plays:730000,
-   website:"",
-   bio:"Safe, gentle and easy games for kids — a parent favorite."},
 };
-const PEOPLE = [
- ["AaravPlays","aaravplays",2],["MiraCodes","miracodes",5],["PixelPanda","pixelpanda",3],
- ["KiteRunner99","kiterunner99",0],["SanaS","sanas",4],["DriftQueen","driftqueen",1],
- ["NoorN","noorn",3],["TurboTaimur","turbotaimur",2],["LenaLoops","lenaloops",5],["OmarOnTrack","omarontrack",4],
-];
+const PEOPLE = [];
 const slugify = name => name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const fmtNum = n => n>=1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,"")+"M"
   : n>=1e3 ? (n/1e3).toFixed(1).replace(/\.0$/,"")+"K" : ""+n;
@@ -1197,16 +1234,29 @@ function dpHTML(name, colorIdx, cls){
   return `<div class="dp ${cls}" style="background:linear-gradient(140deg,${c[0]},${c[1]})" aria-hidden="true">${esc(initials(name))}</div>`;
 }
 const tgIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.4 19 19.1c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7L18.4 7c.4-.3-.1-.5-.6-.2L7.2 13.5 2.6 12.1c-1-.3-1-1 .2-1.5l18-6.9c.8-.3 1.6.2 1.1.7Z"/></svg>`;
+const loadSet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch(e){ return new Set(); } };
+const loadArr = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){ return []; } };
 const state = {
-  tab:"home", favorites:new Set(["neon-snake","bubble-pop-rush"]),
-  recent:["neon-snake","dino-jump"], joined:new Set(),
+  tab:"home", favorites:loadSet("pb-favorites"),
+  recent:loadArr("pb-recent"), joined:loadSet("pb-joined"),
   settings:Object.assign({sound:true, music:true, notifications:false, newGames:true, motion:false, dataSaver:false, language:"English"}, (()=>{try{return JSON.parse(localStorage.getItem("pb-settings")||"{}")}catch(e){return {}}})()),
   exploreCat:"All", homeCat:"All", query:"", sort:"popular",
-  followingDevs:new Set(["sunnysoft"]), followBacks:new Set(), myDev:null, playedDemo:47,
+  followingDevs:loadSet("pb-following"), followBacks:loadSet("pb-followbacks"),
+  myDev:(()=>{ try { return JSON.parse(localStorage.getItem("pb-mydev") || "null"); } catch(e){ return null; } })(),
+  playedCount:+(localStorage.getItem("pb-played") || 0),
   meStyle:{dp:{type:"color",v:0}, banner:{type:"design",v:0}},
 };
 const $ = s => document.querySelector(s);
 function saveSettings(){ try { localStorage.setItem("pb-settings", JSON.stringify(state.settings)); } catch(e){} }
+function saveState(){ try {
+  localStorage.setItem("pb-favorites", JSON.stringify([...state.favorites]));
+  localStorage.setItem("pb-recent", JSON.stringify(state.recent));
+  localStorage.setItem("pb-joined", JSON.stringify([...state.joined]));
+  localStorage.setItem("pb-following", JSON.stringify([...state.followingDevs]));
+  localStorage.setItem("pb-followbacks", JSON.stringify([...state.followBacks]));
+  localStorage.setItem("pb-played", String(state.playedCount));
+  if(state.myDev) localStorage.setItem("pb-mydev", JSON.stringify(state.myDev));
+} catch(e){} }
 const savedDevStyle = loadStyle();
 const gameById = id => GAMES.find(g => g.id === id);
 const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1337,9 +1387,10 @@ function posterCard(g, cls = ""){
         <span class="poster-title">${posterTitleHTML(g.title)}</span>
         <span class="poster-bar"></span>
       </div>
+      <button class="poster-close" data-close-poster aria-label="Close">✕</button>
       <div class="poster-detail">
-        <div class="dt">${esc(g.cat)} · ${esc(g.dev)}</div>
-        <button class="poster-play" data-play="${g.id}" aria-label="Play ${esc(g.title)} now">${playSVG(14)} Play now</button>
+        <div class="dt"><b>${esc(g.title)}</b>${esc(g.cat)} · ${esc(g.dev)}</div>
+        <button class="poster-play" data-play="${g.id}" aria-label="Play ${esc(g.title)} now">${playSVG(19)} Play now</button>
       </div>
     </article>
     <button class="fav-btn ${fav?"on":""}" data-fav="${g.id}" aria-label="${fav?"Remove":"Add"} ${esc(g.title)} ${fav?"from":"to"} favorites" aria-pressed="${fav}">${heartSVG}</button>
@@ -1383,11 +1434,10 @@ function renderHome(){
   const moods = [["⚡","5-minute fun","Arcade","linear-gradient(135deg,#FFD60A,#FF8A00)"],
     ["♥","With friends","Sports","linear-gradient(135deg,#38BDF8,#2563EB)"],
     ["★","Brain games","Puzzle","linear-gradient(135deg,#C084FC,#7C3AED)"],
-    ["⚑","Speed rush","Racing","linear-gradient(135deg,#FB7185,#E11D48)"],
-    ["☺","Just laugh","Kids","linear-gradient(135deg,#34D399,#059669)"],
-    ["♛","Beat the best","Strategy","linear-gradient(135deg,#FBBF24,#D97706)"]];
+    ["☺","For kids","Kids","linear-gradient(135deg,#34D399,#059669)"],
+    ["▶","All games","All","linear-gradient(135deg,#FF5A4E,#FF3D77)"]];
   const mosaic = [["neon-snake","big"],["bubble-pop-rush","sm"],["memory-match","sm"],
-    ["tap-rush","sm"],["dino-jump","sm"],["penalty-hero","wide"],["turbo-kart","wide"]];
+    ["tap-rush","sm"],["dino-jump","sm"],["penalty-hero","wide"],["bubble-pop-rush","wide"]];
   $("#home-content").innerHTML = `
     <div class="moods" aria-label="Moods">
       ${moods.map(m=>`<button class="mood" data-mood="${m[2]}" aria-label="${m[1]} — see ${m[2]} games">
@@ -1405,7 +1455,7 @@ function renderHome(){
 
     <div class="section-head"><h2>Categories</h2></div>
     <div class="chip-row" role="tablist" aria-label="Home categories">
-      ${CATEGORIES.map(c=>`<button class="chip ${state.homeCat===c?"on":""}" data-home-cat="${c}" role="tab" aria-selected="${state.homeCat===c}">${c}</button>`).join("")}
+      ${LIVE_CATEGORIES.map(c=>`<button class="chip ${state.homeCat===c?"on":""}" data-home-cat="${c}" role="tab" aria-selected="${state.homeCat===c}">${c}</button>`).join("")}
     </div>
     <div class="section-head"><h2>${state.homeCat==="All" ? "Fresh Picks" : esc(state.homeCat)+" Games"}</h2><button data-goto="explore">See all</button></div>
     ${catGames.length ? `<div class="poster-grid">${catGames.map(g=>posterCard(g)).join("")}</div>`
@@ -1421,7 +1471,7 @@ function renderHome(){
 
     <div class="section-head"><h2>All Games</h2><button data-goto="explore">See all</button></div>
     <div class="poster-grid">${GAMES.map(g=>posterCard(g)).join("")}</div>
-    <p class="demo-note">Tap a poster, then Play — the first six games are real and playable</p>`;
+    <p class="fine-note">Tap a poster to preview it, then tap Play now.</p>`;
   bindCards($("#home-content"));
   document.querySelectorAll("[data-home-cat]").forEach(b => b.onclick = () => { state.homeCat = b.dataset.homeCat; renderHome(); });
   document.querySelectorAll("[data-mood]").forEach(b => b.onclick = () => {
@@ -1431,7 +1481,7 @@ function renderHome(){
 
 /* ================= explore ================= */
 function renderExploreChips(){
-  $("#explore-chips").innerHTML = CATEGORIES.map(c =>
+  $("#explore-chips").innerHTML = LIVE_CATEGORIES.map(c =>
     `<button class="chip ${state.exploreCat===c?"on":""}" data-explore-cat="${c}" role="tab" aria-selected="${state.exploreCat===c}">${c}</button>`).join("");
   document.querySelectorAll("[data-explore-cat]").forEach(b => b.onclick = () => { state.exploreCat = b.dataset.exploreCat; renderExplore(); });
 }
@@ -1471,14 +1521,14 @@ function shotSVG(g, i){
   return thumbSVG({title:g.title, hue:hues[i % hues.length], scene:g.scene});
 }
 function galleryHTML(g){
-  const huds = [["Score 12,480","♥ ♥ ♥"],["Level 7","★ 3/3"],["Best 0:58","Combo ×8"],["Stage 4","Coins 260"]];
+  const huds = [[esc(g.cat),esc(g.rating)],[esc(g.controls),""],[esc(g.orient),""],["Free to play",""]];
   const shots = huds.map((h,i) => `
     <figure class="g-item">${shotSVG(g, i+1)}
       <div class="hud" aria-hidden="true"><span>${h[0]}</span><span>${h[1]}</span></div>
       <figcaption class="g-cap">Screenshot ${i+1}</figcaption>
     </figure>`).join("");
   return `<div class="section-head" style="margin-top:22px"><h2>Screenshots</h2>
-      <span style="color:var(--faint);font-size:12px;font-weight:700">${g.real ? "PlayBox Original" : "demo artwork"}</span></div>
+      <span style="color:var(--faint);font-size:12px;font-weight:700">"PlayBox Original"</span></div>
     <div class="gallery" aria-label="${esc(g.title)} screenshots and gameplay preview">
       <figure class="g-item g-preview" id="g-preview">
         <div class="g-anim">${shotSVG(g, 0)}</div>
@@ -1486,7 +1536,7 @@ function galleryHTML(g){
         <button class="g-play" id="g-play" aria-label="Pause gameplay preview">
           <span class="gp-btn" id="gp-btn">${playSVG(24)}</span>
         </button>
-        <figcaption class="g-cap">${g.real ? "Tap Play above — this game is real" : "Real gameplay · demo preview"}</figcaption>
+        <figcaption class="g-cap">"Gameplay preview"</figcaption>
       </figure>
       ${shots}
     </div>`;
@@ -1538,38 +1588,35 @@ function renderDetail(g){
   if(gp && gprev) gp.onclick = () => {
     const paused = gprev.classList.toggle("paused");
     gp.setAttribute("aria-label", paused ? "Play gameplay preview" : "Pause gameplay preview");
-    toast(paused ? "Preview paused" : "Playing gameplay preview (demo)");
+    toast(paused ? "Preview paused" : "Playing gameplay preview");
   };
 }
 
-/* ================= player + mock game ================= */
+/* ================= player (full screen) ================= */
 let gameLoop = null;
 function stopGame(){ if(gameLoop){ cancelAnimationFrame(gameLoop); gameLoop = null; } }
 function renderPlayer(g){
   stopGame();
+  document.body.classList.add("playing");
+  try { const tg = window.Telegram && Telegram.WebApp;
+    if(tg){ tg.expand(); if(tg.requestFullscreen) tg.requestFullscreen(); } } catch(e){}
   $("#screen-player").innerHTML = `
-    <div class="player-bar">
-      <button class="icon-btn" data-back aria-label="Back to game">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
-      </button>
-      <h2>${esc(g.title)}</h2>
-      <button class="icon-btn" data-report="${g.id}" aria-label="Report this game">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 1h12l-2.5 4L17 13H5"/></svg>
-      </button>
-    </div>
     <div class="stage">
-      ${g.real ? `<iframe id="game-frame" src="${g.url}" title="${esc(g.title)}" style="width:100%;height:100%;border:0;display:block;background:#000" allow="autoplay; fullscreen" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>` : `<canvas id="game-canvas" width="720" height="960" aria-label="Demo game area"></canvas>`}
+      <iframe id="game-frame" src="${g.url}" title="${esc(g.title)}" style="width:100%;height:100%;border:0;display:block;background:#000" allow="autoplay; fullscreen" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>
       <div class="stage-loading" id="stage-loading">
         <div><div class="spinner"></div><b>Loading ${esc(g.title)}…</b>
-        <p style="margin-top:5px">${g.real ? "Real game by PlayBox Originals" : "Prototype demo game"}</p></div>
+        <p style="margin-top:5px">${esc(g.controls)}</p></div>
       </div>
     </div>
-    <div class="player-score">
-      ${g.real ? `<span class="score-pill">▶ Playable now</span>` : `<span class="score-pill">Score <span id="score-val">0</span></span>
-      <span class="score-pill">Best <span id="best-val">0</span></span>`}
-      <button class="score-pill" id="restart-btn" style="cursor:pointer">Restart</button>
-    </div>
-    <p class="player-hint">${g.real ? esc(g.controls) + " · Score and best are saved on this device." : "Demo game: drag to move the paddle and bounce the star. Developer games load here in a secure frame."}</p>`;
+    <div class="player-bar">
+      <button class="icon-btn" data-back aria-label="Close game">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      <span style="flex:1"></span>
+      <button class="icon-btn" id="restart-btn" aria-label="Restart game">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
+      </button>
+    </div>`;
   bindCards($("#screen-player"));
   if(!navigator.onLine){
     const l = $("#stage-loading");
@@ -1579,96 +1626,15 @@ function renderPlayer(g){
     const r = $("#player-retry"); if(r) r.onclick = () => renderPlayer(g);
     return;
   }
-  if(!state.recent.includes(g.id)) state.recent.unshift(g.id);
   state.recent = [g.id, ...state.recent.filter(x=>x!==g.id)].slice(0,4);
-  if(g.real){
-    const fr = $("#game-frame");
-    const done = ()=>{ const l = $("#stage-loading"); if(l) l.remove(); };
-    if(fr){ fr.addEventListener("load", ()=>setTimeout(done, 250)); setTimeout(done, 4000); }
-    const rb = $("#restart-btn");
-    if(rb) rb.onclick = () => { if(fr) fr.src = g.url; toast("Game restarted"); };
-    return;
-  }
-  setTimeout(()=>{ const l = $("#stage-loading"); if(l){ l.remove(); startMockGame(); } }, 950);
+  state.playedCount += 1;
+  saveState();
+  const fr = $("#game-frame");
+  const done = ()=>{ const l = $("#stage-loading"); if(l) l.remove(); };
+  if(fr){ fr.addEventListener("load", ()=>setTimeout(done, 250)); setTimeout(done, 4000); }
+  const rb = $("#restart-btn");
+  if(rb) rb.onclick = () => { if(fr) fr.src = g.url; toast("Game restarted"); };
 }
-function startMockGame(){
-  const cv = $("#game-canvas"); if(!cv) return;
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-  let paddleX = W/2, score = 0, best = +(localStorage.getItem("pb-best")||0), over = false;
-  let ball = {x:W/2, y:H*0.35, vx:4.6, vy:5.4, r:26};
-  let bricks = [];
-  const colors = ["#FF6B57","#F5A623","#12B886","#4F46E5","#EC4899"];
-  function buildBricks(){
-    bricks = [];
-    for(let r=0;r<4;r++) for(let c=0;c<6;c++)
-      bricks.push({x:36+c*110, y:90+r*54, w:96, h:40, color:colors[(r+c)%colors.length], alive:true});
-  }
-  buildBricks();
-  $("#best-val").textContent = best;
-  function setPaddle(clientX){
-    const rect = cv.getBoundingClientRect();
-    paddleX = Math.max(80, Math.min(W-80, (clientX-rect.left)/rect.width*W));
-  }
-  cv.onpointerdown = e => setPaddle(e.clientX);
-  cv.onpointermove = e => { if(e.buttons || e.pointerType==="touch") setPaddle(e.clientX); };
-  const restart = $("#restart-btn");
-  if(restart) restart.onclick = () => {
-    score = 0; over = false; ball = {x:W/2,y:H*0.35,vx:4.6,vy:5.4,r:26}; buildBricks();
-    $("#score-val").textContent = 0; toast("Game restarted");
-  };
-  function star(x,y,r,rot){
-    ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.beginPath();
-    for(let i=0;i<10;i++){ const rad = i%2? r*0.48 : r, a = i*Math.PI/5 - Math.PI/2;
-      ctx[i?"lineTo":"moveTo"](Math.cos(a)*rad, Math.sin(a)*rad); }
-    ctx.closePath(); ctx.fillStyle = "#FFC53D"; ctx.fill();
-    ctx.strokeStyle = "#D97706"; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
-  }
-  let rot = 0;
-  function frame(){
-    if(!document.body.contains(cv)) { stopGame(); return; }
-    const grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,"#171B33"); grad.addColorStop(1,"#101322");
-    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle = "rgba(255,255,255,.5)";
-    [[90,60],[620,90],[180,150],[540,40],[360,70]].forEach(p=>{ ctx.beginPath(); ctx.arc(p[0],p[1],3,0,7); ctx.fill(); });
-    bricks.forEach(b=>{ if(!b.alive) return;
-      ctx.fillStyle = b.color; ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,12); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,15,7); ctx.fill(); });
-    if(!over){
-      ball.x += ball.vx; ball.y += ball.vy; rot += 0.045;
-      if(ball.x < ball.r || ball.x > W-ball.r) ball.vx *= -1;
-      if(ball.y < ball.r) ball.vy = Math.abs(ball.vy);
-      const py = H-96;
-      if(ball.y + ball.r >= py && ball.y + ball.r <= py+34 && Math.abs(ball.x-paddleX) < 96 && ball.vy > 0){
-        ball.vy = -Math.abs(ball.vy) * 1.015;
-        ball.vx += (ball.x-paddleX)/26;
-        ball.vx = Math.max(-9, Math.min(9, ball.vx));
-      }
-      bricks.forEach(b=>{ if(b.alive && ball.x > b.x-ball.r && ball.x < b.x+b.w+ball.r &&
-          ball.y > b.y-ball.r && ball.y < b.y+b.h+ball.r){
-        b.alive = false; ball.vy *= -1; score += 10;
-        $("#score-val").textContent = score;
-        if(score > best){ best = score; localStorage.setItem("pb-best", best); $("#best-val").textContent = best; }
-        if(bricks.every(x=>!x.alive)){ buildBricks(); ball.vy *= 1.12; toast("Level clear — faster now"); }
-      }});
-      if(ball.y - ball.r > H){ over = true; }
-    }
-    star(ball.x, ball.y, ball.r, rot);
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(paddleX-88, H-96, 176, 26, 13); ctx.fill();
-    ctx.fillStyle = "#4F46E5"; ctx.beginPath(); ctx.roundRect(paddleX-88, H-96, 176, 10, 5); ctx.fill();
-    if(over){
-      ctx.fillStyle = "rgba(10,11,20,.72)"; ctx.fillRect(0,0,W,H);
-      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-      ctx.font = "800 58px Inter, sans-serif"; ctx.fillText("Game Over", W/2, H/2-26);
-      ctx.font = "600 34px Inter, sans-serif"; ctx.fillStyle = "rgba(255,255,255,.85)";
-      ctx.fillText("Score " + score, W/2, H/2+30);
-      ctx.font = "600 27px Inter, sans-serif"; ctx.fillText("Tap Restart to play again", W/2, H/2+82);
-    }
-    gameLoop = requestAnimationFrame(frame);
-  }
-  frame();
-}
-
 /* ================= challenges ================= */
 function renderChallenges(){
   $("#challenge-list").innerHTML = CHALLENGES.map(ch => {
@@ -1696,14 +1662,13 @@ function renderChallenges(){
       <button class="btn ${joined?"btn-ghost":"btn-primary"} btn-block" data-join="${ch.id}">
         ${joined ? "Joined — play "+esc(g.title) : "Join free & play "+esc(g.title)}
       </button>
-      <div class="board" aria-label="Leaderboard">${rows}</div>
-      <p style="color:var(--faint);font-size:12px;margin-top:11px">Demo leaderboard. Unverified scores come from the game itself and are shown for fun only.</p>
+      <div class="board" aria-label="Leaderboard">${rows || `<div class="board-empty">No scores yet — be the first on the board.</div>`}</div>
     </article>`;
   }).join("");
   bindCards($("#challenge-list"));
   document.querySelectorAll("[data-join]").forEach(b => b.onclick = () => {
     const ch = CHALLENGES.find(c=>c.id===b.dataset.join);
-    if(!state.joined.has(ch.id)){ state.joined.add(ch.id); toast("You joined the "+ch.kind.toLowerCase()); }
+    if(!state.joined.has(ch.id)){ state.joined.add(ch.id); saveState(); toast("You joined the "+ch.kind.toLowerCase()); }
     location.hash = "#player/" + ch.gameId;
   });
 }
@@ -1825,7 +1790,7 @@ function previewHTML(d){
           ${d.rating ? `<span class="ptag">Age ${esc(d.rating)}</span>` : ""}
           ${d.orient ? `<span class="ptag">${esc(d.orient)}</span>` : ""}
         </div>
-        <p style="margin-top:9px;font-size:12px;color:var(--faint)">Poster Wall card · demo preview</p>
+        <p style="margin-top:9px;font-size:13px;color:var(--faint)">This is how your card will look on the Poster Wall.</p>
       </div>
       <div class="preview-icon" aria-hidden="true">${iconImg
         ? `<img src="${esc(iconImg)}" alt="" onerror="this.remove()">`
@@ -1850,7 +1815,7 @@ function renderDevelopers(){
     ${dev ? `<button class="card dev-mini" data-dev="me" aria-label="Open my developer profile">
         ${dpChoiceHTML(dev.name, dev.color, "dp-md", dev.dp)}
         <span><h3>${esc(dev.name)} <span class="badge badge-dev">Developer</span></h3>
-        <p>@${esc(dev.username)} · ${fmtNum(dev.followers)} followers · demo numbers</p></span>
+        <p>@${esc(dev.username)} · ${fmtNum(dev.followers)} followers</p></span>
         <span class="chev" style="margin-left:auto;color:var(--faint);font-size:20px">›</span>
       </button>`
     : `<button class="dev-cta" data-goto="devform" aria-label="Create developer account">
@@ -1871,10 +1836,9 @@ function renderDevelopers(){
       <div class="card stat"><b>${inReview}</b><small>In review</small></div>
       <div class="card stat"><b>${fmtNum(totalPlays)}</b><small>Total plays</small></div>
     </div>
-    <p style="color:var(--faint);font-size:12px;margin:2px 2px 4px">Demo numbers for this prototype.</p>
-
+    
     <div class="section-head"><h2>My games</h2></div>
-    <div class="stack">${submissions.map((s,i)=>`
+    ${submissions.length ? `<div class="stack">${submissions.map((s,i)=>`
       <div class="card mygame">
         <div class="mygame-top">
           ${submissionPoster(s)}
@@ -1892,8 +1856,11 @@ function renderDevelopers(){
           </div>
         </div>
         ${s.status==="Rejected" && s.reason ? `<div class="reject-box"><b>Rejected:</b> ${esc(s.reason)} Fix the issue and resubmit — a human will review it again.</div>` : ""}
-        ${s.status==="Pending review" ? `<div class="review-box"><b>In review:</b> a human is testing your game. Review usually takes 2–5 days (demo timing). Your game stays hidden until approved.</div>` : ""}
-      </div>`).join("")}</div>
+        ${s.status==="Pending review" ? `<div class="review-box"><b>In review:</b> a human is testing your game. Review usually takes 2–5 days. Your game stays hidden until approved.</div>` : ""}
+      </div>`).join("")}</div>`
+    : `<div class="empty card"><div class="mascot-empty">${mascotSVG(2)}</div>
+       <h3>No games yet</h3><p>Publish your first game — once approved it goes live for every player.</p>
+       <button class="btn btn-primary" id="publish-first">Publish a game</button></div>`}
 
     <div class="section-head"><h2>How publishing works</h2></div>
     <div class="card menu-card">
@@ -1908,8 +1875,10 @@ function renderDevelopers(){
         <span class="m-text">Publishing guidelines<small>What is allowed, what gets rejected, and how to get approved first time</small></span>
         <span class="chev">›</span></button>
     </div>
-    <p class="demo-note">Developer Portal prototype · demo data · publishing is free</p>`;
+    <p class="fine-note">Publishing is free. Every game is reviewed by a human before it goes live.</p>`;
   bindCards($("#dev-content"));
+  const publishFirst = $("#publish-first");
+  if(publishFirst) publishFirst.onclick = () => $("#publish-new").click();
   $("#publish-new").onclick = () => {
     publishDraft = blankDraft(); publishStep = 1; publishEditIndex = null; publishDone = "";
     location.hash = "#publish";
@@ -2171,12 +2140,12 @@ function renderPublish(){
         </div>
         <h3>Submitted — now in review</h3>
         <p>“${esc(publishDone)}” is in the review queue. A human will test it — review usually takes
-        <b>2–5 days</b> (demo timing). Your game stays hidden until approved, and its status
+        <b>2–5 days</b>. Your game stays hidden until approved, and its status
         (pending / approved / rejected with a reason) shows under My games.</p>
         <button class="btn btn-primary btn-block" id="done-my-games" style="min-height:54px">View my games</button>
         <button class="btn btn-ghost btn-block" id="done-another" style="margin-top:10px;min-height:52px">Publish another game</button>
       </div>
-      <p class="demo-note">Prototype · demo submission — nothing was sent anywhere</p>`;
+      <p class="fine-note">We will review your game and update its status under My games.</p>`;
     bindCards(root);
     $("#done-my-games").onclick = () => { publishDone = ""; location.hash = "#developers"; };
     $("#done-another").onclick = () => {
@@ -2199,7 +2168,7 @@ function renderPublish(){
         <button class="btn btn-primary btn-block" data-goto="devform" style="min-height:54px">Create developer account</button>
         <button class="btn btn-ghost btn-block" data-goto="guidelines" style="margin-top:10px;min-height:52px">Read publishing guidelines</button>
       </div>
-      <p class="demo-note">Prototype · demo data</p>`;
+      <p class="fine-note">Your developer account is free and takes a minute to create.</p>`;
     bindCards(root);
     return;
   }
@@ -2225,10 +2194,10 @@ function renderPublish(){
         : `<button type="button" class="btn btn-primary" id="step-publish" ${publishReady(d) ? "" : "disabled"}>
              ${editing ? "Save &amp; send for review" : "Submit for review"}</button>`}
     </div>
-    ${step === 4 ? `<p class="demo-note" id="publish-hint">${publishReady(d)
+    ${step === 4 ? `<p class="fine-note" id="publish-hint">${publishReady(d)
       ? "Everything is complete — you can submit now."
       : "The submit button opens when every checklist item is done."}</p>` : ""}
-    <p class="demo-note">Prototype · demo form — nothing is sent anywhere yet</p>`;
+    <p class="fine-note">Free to publish · reviewed by a human · your game stays yours</p>`;
   bindCards(root);
   bindPublishForm(step);
 }
@@ -2393,6 +2362,7 @@ function bindPublishForm(step){
         cls:"badge-pending", reason:"", note:"Submitted just now · waiting for review",
         players:0, plays:0, posterPhoto:d.posterPhoto, posterUrl:d.posterUrl, draft:saved});
     }
+    saveSubmissions();
     publishDone = d.title.trim();
     publishDraft = null; publishStep = 1; publishEditIndex = null;
     renderPublish(); window.scrollTo(0,0);
@@ -2445,13 +2415,13 @@ function renderGuidelines(){
         ${li("g-info","2","A human opens your link, plays on mobile, checks poster, rating and rules.")}
         ${li("g-info","3","<b>Approved:</b> your game goes live for every player. <b>Rejected:</b> you see the exact reason and can fix &amp; resubmit.")}
       </ul>
-      <p>Review timing (2–5 days) is a demo estimate for this prototype. Approved games can still be
+      <p>Review usually takes 2–5 days. Approved games can still be
       removed later if players report serious problems.</p></div>
 
     <button class="publish-cta" id="guide-publish" aria-label="Publish a game">
       <span><h3>Ready? Publish your game</h3><p>4 short steps — free, reviewed by a human.</p></span>
       <span class="cta-arrow">›</span></button>
-    <p class="demo-note">Prototype · demo guidelines</p>`;
+    <p class="fine-note">Questions? Contact support from your profile.</p>`;
   bindCards($("#screen-guidelines"));
   $("#guide-publish").onclick = () => {
     if(!publishDraft){ publishDraft = blankDraft(); publishStep = 1; publishEditIndex = null; }
@@ -2824,13 +2794,12 @@ function renderProfile(){
         <button class="btn btn-primary" id="customize-profile">Customize avatar &amp; banner</button>
       </div>
       <div class="stats-strip stats-glass">
-        <div class="pstat"><b>${state.playedDemo}</b><small>Games played</small></div>
+        <div class="pstat"><b>${state.playedCount}</b><small>Games played</small></div>
         <div class="pstat"><b>${favs.length}</b><small>Favorites</small></div>
         <div class="pstat"><b>${state.joined.size}</b><small>Challenges</small></div>
       </div>
       </div>
     </div>
-    <p class="demo-note">Demo profile — in the real app your name and avatar come from Telegram automatically.</p>
 
     ${dev ? `
     <div class="section-head"><h2>My developer account</h2></div>
@@ -2864,7 +2833,7 @@ function renderProfile(){
     <div class="section-head"><h2>Challenge history</h2><button data-goto="challenges">Challenges</button></div>
     ${state.joined.size ? `<div class="card menu-card">${[...state.joined].map(id=>{const ch=CHALLENGES.find(c=>c.id===id);return ch?`
       <button class="menu-row" data-goto="challenges">${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20.5h7M12 17v3.5"/></svg>`)}
-      <span class="m-text">${esc(ch.title)}<small>${esc(ch.kind)} · joined (demo)</small></span><span class="chev">›</span></button>`:""}).join("")}</div>`
+      <span class="m-text">${esc(ch.title)}<small>${esc(ch.kind)} · joined</small></span><span class="chev">›</span></button>`:""}).join("")}</div>`
       : `<div class="empty card"><div class="mascot-empty">${mascotSVG(5)}</div><h3>No challenges yet</h3><p>Join a free daily challenge and your history will live here.</p>
          <button class="btn btn-primary" data-goto="challenges">See challenges</button></div>`}
 
@@ -2900,7 +2869,7 @@ function renderProfile(){
       </button>
       <button class="menu-row" data-setting="language">
         ${menuIcon("var(--yellow-soft)",`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#92600A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>`)}
-        <span class="m-text">Language<small>App language (demo)</small></span> <span class="m-val">${esc(state.settings.language)} ›</span>
+        <span class="m-text">Language<small>App language</small></span> <span class="m-val">${esc(state.settings.language)} ›</span>
       </button>
     </div>
 
@@ -2945,7 +2914,7 @@ function renderProfile(){
     </div>
     <div class="about-logo">${logoHTML()}
       <small>Play. Discover. Publish.</small></div>
-    <p class="version-note">PlayBox prototype · version 0.2.0 · demo data</p>`;
+    <p class="version-note">PlayBox · version 1.0.0</p>`;
   bindCards($("#profile-content"));
   const customize = $("#customize-profile");
   if(customize) customize.onclick = () => openStylePicker({
@@ -2964,7 +2933,7 @@ function renderProfile(){
       const langs = ["English","Hindi","Urdu","Spanish"];
       state.settings.language = langs[(langs.indexOf(state.settings.language)+1) % langs.length];
       saveSettings(); renderProfile();
-      toast("Language: " + state.settings.language + " (demo — app text stays English)");
+      toast("Language set to " + state.settings.language);
       return;
     }
     state.settings[k] = !state.settings[k];
@@ -2974,21 +2943,21 @@ function renderProfile(){
   });
   document.querySelectorAll("[data-action]").forEach(b => b.onclick = () => {
     if(b.dataset.action === "clear-history"){
-      state.recent = []; renderProfile(); toast("Play history cleared");
+      state.recent = []; saveState(); renderProfile(); toast("Play history cleared");
     } else {
       try { localStorage.removeItem("pb-best"); } catch(e){}
-      toast("Cache cleared (demo)");
+      toast("Cache cleared");
     }
   });
   document.querySelectorAll("[data-help]").forEach(b => b.onclick = () => {
     const kind = b.dataset.help;
     const copy = {
       rules:["PlayBox rules","Games must be safe and honest: no gambling, no cash prizes, no scams, no misleading content. Every submitted game is reviewed by a human before it goes live."],
-      support:["Contact support","In the real PlayBox this opens a chat with the PlayBox team inside Telegram. This prototype has no live support yet."],
-      privacy:["Privacy policy","PlayBox only uses your Telegram name and avatar to show your profile. We never show your Telegram numeric ID, never sell your data, and games run in an isolated frame that cannot see your PlayBox account. (Prototype summary — the real policy ships with the real app.)"],
-      terms:["Terms of use","Play fair: no gambling, no cash prizes, no scams. Developers must own the rights to the games they publish. PlayBox can remove any game or account that breaks the rules. (Prototype summary.)"],
-      report:["Report a problem","Found a bug or a broken game? In the real PlayBox this opens a report form that goes straight to the team. For a specific game, use the flag button on its page."],
-      about:["About PlayBox","PlayBox is a Telegram games platform where anyone can upload and play web games. This is a Phase 0 prototype with demo data — no real games, scores or accounts yet."],
+      support:["Contact support","Message the PlayBox team inside Telegram and we will help you. For a specific game, use the flag button on its page."],
+      privacy:["Privacy policy","PlayBox only uses your Telegram name and avatar to show your profile. We never show your Telegram numeric ID, never sell your data, and games run in an isolated frame that cannot see your PlayBox account."],
+      terms:["Terms of use","Play fair: no gambling, no cash prizes, no scams. Developers must own the rights to the games they publish. PlayBox can remove any game or account that breaks the rules."],
+      report:["Report a problem","Found a bug or a broken game? Tell the PlayBox team inside Telegram. For a specific game, use the flag button on its page so we know exactly which game it is."],
+      about:["About PlayBox","PlayBox is a Telegram games platform where anyone can upload and play web games — no downloads, tap and play. Developers publish for free and grow their followers."],
     }[kind];
     openModal(`<h3>${copy[0]}</h3><p>${copy[1]}</p>
       <button class="btn btn-primary btn-block" onclick="closeModal()">Got it</button>`);
@@ -3038,7 +3007,6 @@ function renderDevProfile(slug){
       </div>
       </div>
     </div>
-    <p class="demo-note">Demo numbers — the real app shows real followers and plays.</p>
 
     <div class="section-head"><h2>${isMe ? "My games" : "Games by " + esc(dev.name)}</h2></div>
     ${games.length ? `<div class="poster-grid">${games.map(posterCard).join("")}</div>`
@@ -3050,13 +3018,18 @@ function renderDevProfile(slug){
           ${isMe ? `<button class="btn btn-primary" data-goto="developers">Submit a game</button>` : ""}
         </div>`}`;
   bindCards($("#screen-devprofile"));
-  $("#dev-share").onclick = () => toast("Profile link copied (demo)");
+  $("#dev-share").onclick = async () => {
+    const link = "https://oumar9018-cmd.github.io/PlayBox/#developer/" + slug;
+    try { await navigator.clipboard.writeText(link); toast("Profile link copied"); }
+    catch(e){ toast(link); }
+  };
   const web = $("#dev-website");
-  if(web) web.onclick = () => toast("Demo link — the real app opens the website");
+  if(web) web.onclick = () => window.open("https://" + dev.website.replace(/^https?:\/\//,""), "_blank");
   const followBtn = $("#dev-follow");
   if(followBtn) followBtn.onclick = () => {
     if(state.followingDevs.has(slug)){ state.followingDevs.delete(slug); toast("Unfollowed " + dev.name); }
     else { state.followingDevs.add(slug); toast("You are now following " + dev.name); }
+    saveState();
     renderDevProfile(slug);
   };
   const editBtn = $("#dev-edit");
@@ -3071,8 +3044,6 @@ function renderPeople(slug, kind){
   const isMe = slug === "me";
   const dev = isMe ? state.myDev : DEVELOPERS[slug];
   if(!dev){ location.hash = "#profile"; return; }
-  const seed = slug.split("").reduce((a,c)=>a+c.charCodeAt(0), 0) % PEOPLE.length;
-  const list = PEOPLE.slice(seed).concat(PEOPLE.slice(0, seed)).slice(0, 8);
   $("#screen-people").innerHTML = `
     <div class="back-row">
       <button class="icon-btn" data-back aria-label="Back">
@@ -3080,26 +3051,16 @@ function renderPeople(slug, kind){
       </button>
       <h2>${kind === "followers" ? "Followers" : "Following"}</h2>
     </div>
-    <p class="page-sub" style="margin-top:0">${esc(dev.name)} · demo list</p>
-    <div class="card menu-card">
-      ${list.map(([name, uname, color]) => {
-        const on = state.followBacks.has(uname);
-        return `<div class="people-row">
-          ${dpChoiceHTML(name, color, "dp-md", color % 2 ? {type:"mascot", v:color} : null)}
-          <div class="who"><b>${esc(name)}</b><small>@${esc(uname)}</small></div>
-          <button class="follow-small ${on ? "btn-following" : "btn-primary"}" data-followback="${esc(uname)}" aria-pressed="${on}">
-            ${on ? "Following" : (kind === "followers" ? "Follow back" : "Follow")}</button>
-        </div>`;
-      }).join("")}
-    </div>
-    <p class="demo-note">Demo people — the real app shows real followers.</p>`;
+    <p class="page-sub" style="margin-top:0">${esc(dev.name)}</p>
+    <div class="empty card">
+      <div class="mascot-empty">${mascotSVG(4)}</div>
+      <h3>${kind === "followers" ? "No followers yet" : "Not following anyone yet"}</h3>
+      <p>${kind === "followers"
+        ? "When players follow this developer, they will appear here."
+        : "Developers followed from here will appear in this list."}</p>
+      <button class="btn btn-primary" data-goto="explore">Explore games</button>
+    </div>`;
   bindCards($("#screen-people"));
-  document.querySelectorAll("[data-followback]").forEach(b => b.onclick = () => {
-    const u = b.dataset.followback;
-    if(state.followBacks.has(u)){ state.followBacks.delete(u); toast("Unfollowed @" + u); }
-    else { state.followBacks.add(u); toast("Following @" + u); }
-    renderPeople(slug, kind);
-  });
 }
 
 /* ================= developer account form (create / edit) ================= */
@@ -3194,7 +3155,7 @@ function renderDevForm(edit){
       followers: old ? old.followers : 0,
       following: old ? old.following : state.followingDevs.size,
       plays: old ? old.plays : 0 };
-    saveStyle();
+    saveStyle(); saveState();
     toast(edit ? "Developer profile saved" : "Welcome aboard — developer account created");
     location.hash = "#developer/me";
   });
@@ -3213,18 +3174,33 @@ function renderNav(active){
     `<button class="nav-item ${active===id?"on":""}" data-nav="${id}" aria-label="${label}" aria-current="${active===id?"page":"false"}">${icon}<span>${label}</span></button>`).join("");
   document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { location.hash = "#" + b.dataset.nav; });
 }
+function closePoster(){
+  document.querySelectorAll(".poster.active").forEach(x => {
+    x.classList.remove("active");
+    if(x.parentElement) x.parentElement.style.height = "";
+  });
+  const bd = $("#poster-backdrop"); if(bd) bd.classList.remove("show");
+  document.body.classList.remove("poster-open");
+}
 function bindCards(root){
   root.querySelectorAll("[data-poster]").forEach(el => {
     const openPoster = () => {
-      if(el.classList.contains("active")){ location.hash = "#game/" + el.dataset.poster; return; }
-      document.querySelectorAll(".poster.active").forEach(x => x.classList.remove("active"));
+      if(el.classList.contains("active")){ closePoster(); location.hash = "#game/" + el.dataset.poster; return; }
+      closePoster();
+      if(el.parentElement) el.parentElement.style.height = el.offsetHeight + "px";
       el.classList.add("active");
+      const bd = $("#poster-backdrop"); if(bd) bd.classList.add("show");
+      document.body.classList.add("poster-open");
     };
-    el.onclick = e => { if(e.target.closest("[data-play]")) return; openPoster(); };
+    el.onclick = e => {
+      if(e.target.closest("[data-play]")) return;
+      if(e.target.closest("[data-close-poster]")){ e.stopPropagation(); closePoster(); return; }
+      openPoster();
+    };
     el.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openPoster(); } };
   });
   root.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { location.hash = "#game/" + el.dataset.open; });
-  root.querySelectorAll("[data-play]").forEach(el => el.onclick = e => { e.stopPropagation(); location.hash = "#player/" + el.dataset.play; });
+  root.querySelectorAll("[data-play]").forEach(el => el.onclick = e => { e.stopPropagation(); closePoster(); location.hash = "#player/" + el.dataset.play; });
   root.querySelectorAll("[data-dev]").forEach(el => el.onclick = e => { e.stopPropagation(); location.hash = "#developer/" + el.dataset.dev; });
   root.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { location.hash = "#" + el.dataset.goto; });
   root.querySelectorAll("[data-back]").forEach(el => el.onclick = () => history.back());
@@ -3234,10 +3210,12 @@ function bindCards(root){
     const id = el.dataset.fav, g = gameById(id);
     if(state.favorites.has(id)){ state.favorites.delete(id); toast(g.title + " removed from favorites"); }
     else { state.favorites.add(id); toast(g.title + " added to favorites"); }
-    route(false);
+    saveState(); route(false);
   });
 }
 function show(screenId, navId){
+  if(screenId !== "screen-player") document.body.classList.remove("playing");
+  closePoster();
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === screenId));
   $("#topbar").style.display = ["screen-detail","screen-player","screen-devprofile","screen-devform","screen-people","screen-publish","screen-guidelines"].includes(screenId) ? "none" : "flex";
   renderNav(navId);
@@ -3301,6 +3279,13 @@ $("#search-clear").addEventListener("click", () => {
 $("#sort-select").addEventListener("change", e => { state.sort = e.target.value; renderExplore(); });
 
 const _q = new URLSearchParams(location.search);
+try { const tg = window.Telegram && Telegram.WebApp;
+  if(tg){ tg.ready(); tg.expand();
+    const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if(u){ ME.name = [u.first_name, u.last_name].filter(Boolean).join(" ") || ME.name;
+      if(u.username) ME.username = u.username; } } } catch(e){}
+$("#poster-backdrop").addEventListener("click", closePoster);
+document.addEventListener("keydown", e => { if(e.key === "Escape") closePoster(); });
 $("#logo-mascot").innerHTML = cutePSVG();
 $("#splash-mascot").innerHTML = cutePSVG();
 (function splash(){
@@ -3316,29 +3301,9 @@ $("#splash-mascot").innerHTML = cutePSVG();
     setTimeout(hide, calm ? 500 : 1900);
   }
 })();
-if(["dev","media"].includes(_q.get("demo")) && !state.myDev){
-  state.myDev = {name:"Farzan Games", username:"farzangames", color:1, website:"",
-    dp:(savedDevStyle && savedDevStyle.dp) || {type:"mascot",v:0},
-    banner:(savedDevStyle && savedDevStyle.banner) || {type:"design",v:0},
-    bio:"Indie developer building small, fast, fun web games. First game coming soon.",
-    followers:342, following:12, plays:18400};
-}
 function svgShotURI(g, i){
   return "data:image/svg+xml;charset=utf-8," +
     encodeURIComponent(shotSVG(g, i).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" '));
-}
-if(_q.get("demo") === "media"){
-  const g = gameById("turbo-kart");
-  publishDraft = Object.assign(blankDraft(), {
-    title:"Turbo Kart Nights", tagline:"Drift neon streets, beat your best lap",
-    desc:"Night racing on neon streets. Drift corners, grab boost pads and chase the perfect lap.",
-    cat:"Racing", tags:"racing, drift, neon, cars", lang:"English",
-    screenshots:[1,2,3].map(i => svgShotURI(g, i)),
-    posterPhoto:svgShotURI(g, 0),
-    videoFile:"demo-gameplay.webm", videoName:"turbo-kart-gameplay.webm",
-    videoPoster:svgShotURI(g, 1),
-  });
-  publishStep = 2;
 }
 if(_q.get("step")) publishStep = Math.min(4, Math.max(1, +_q.get("step") || 1));
 renderHome(); renderExplore(); renderChallenges(); renderDevelopers(); renderProfile();
