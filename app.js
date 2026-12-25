@@ -28,7 +28,8 @@ const I = {
   home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/>'),
   homef: ic('<path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/>', true),
   compass: ic('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
-  msg: ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>'),
+  shorts: ic('<rect x="6" y="3" width="12" height="18" rx="3.5"/><path d="M10.2 9.2l4.6 2.8-4.6 2.8z" fill="currentColor" stroke="none"/>'),
+  shortsf: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="telepop-shorts-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#29b6f6"/><stop offset=".55" stop-color="#7c4dff"/><stop offset="1" stop-color="#e040fb"/></linearGradient></defs><rect x="6" y="3" width="12" height="18" rx="3.5" fill="url(#telepop-shorts-grad)"/><path d="M10.2 9.2l4.6 2.8-4.6 2.8z" fill="#fff"/></svg>',
   bell: ic('<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>'),
   plus: ic('<path d="M12 5v14M5 12h14"/>'),
   play: ic('<path d="M7 4.5v15l13-7.5z"/>', true),
@@ -134,8 +135,8 @@ const state = {
   me: null, initData: '', route: '', navStack: [],
   feedTab: 'foryou', feedItems: [], feedCursor: null, feedDone: false,
   pops: [], stripShorts: [], itemCache: new Map(), viewed: new Set(),
-  unreadNotifs: 0, unreadMsgs: 0, pendingVideos: null, createMode: 'post',
-  chatTimer: null, observers: []
+  unreadNotifs: 0, pendingVideos: null, createMode: 'post',
+  observers: []
 };
 function cacheItem(item) {
   if (!item || item.id == null) return;
@@ -169,14 +170,6 @@ function timeAgo(ts) {
   if (s < 86400) return Math.floor(s / 3600) + 'h ago';
   if (s < 604800) return Math.floor(s / 86400) + 'd ago';
   return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-}
-function clockTime(ts) {
-  const t = typeof ts === 'number' ? ts : Date.parse(ts || '');
-  if (!t || isNaN(t)) return '';
-  const d = new Date(t), now = new Date();
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 /* Only http/https or API-relative media URLs are allowed. javascript: and similar are blocked. */
 function mediaUrl(u) {
@@ -233,11 +226,12 @@ function listOf(data, keys) {
 }
 /* Normalize user / item shapes in one place so every screen behaves the same. */
 function normUser(u) {
-  if (!u) return { id: '', username: '', displayName: 'TelePop user', photoUrl: '', verified: false, isFollowing: false };
+  if (!u) return { id: '', username: '', telegramUsername: '', displayName: 'TelePop user', photoUrl: '', verified: false, isFollowing: false };
   const c = u.counts || {};
   return {
     id: u.id != null ? u.id : (u.userId != null ? u.userId : ''),
     username: u.username || '',
+    telegramUsername: u.telegramUsername || u.telegram_username || '',
     displayName: u.displayName || u.name || u.username || 'TelePop user',
     photoUrl: u.photoUrl || u.avatarUrl || u.photo_url || '',
     bannerUrl: u.bannerUrl || u.banner_url || '',
@@ -535,7 +529,7 @@ function itemMenu(item, onDeleted) {
   } else {
     items.push({ icon: 'flag', label: 'Report', fn: () => reportSheet(item.type, item.id) });
     items.push({ icon: 'block', label: 'Block @' + (item.author.username || ''), danger: true, fn: () =>
-      confirmSheet('Block this user?', 'Their posts and messages will no longer be visible to you.', 'Block', async () => {
+      confirmSheet('Block this user?', 'Their posts will no longer be visible to you.', 'Block', async () => {
         try {
           await api('/api/users/' + encodeURIComponent(item.author.id) + '/block', { method: 'POST', body: {} });
           toast('Blocked'); onDeleted && onDeleted();
@@ -651,15 +645,27 @@ function openItem(item) {
   else go('#/post/' + encodeURIComponent(item.id));
 }
 function focusCommentBox() { const t = $('#commentText'); if (t) t.focus(); }
+/* Messaging lives in Telegram itself: open the person's Telegram chat.
+   Only their real Telegram username is used — never the TelePop username,
+   which can be different and could belong to someone else on Telegram. */
+function openTelegramChat(telegramUsername) {
+  const name = String(telegramUsername || '').trim().replace(/^@+/, '');
+  if (!/^[A-Za-z0-9_]{5,32}$/.test(name)) return;
+  const url = 'https://t.me/' + name;
+  haptic('light');
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); return; }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
 
-/* ---------- bottom nav (Feed / Explore / Create / Messages / Profile) ---------- */
+/* ---------- bottom nav (Feed / Explore / Create / Shorts / Profile) ---------- */
 function bottomNav(active) {
   const nav = el('nav', 'nav');
   const mk = (key, icon, label, hash, badge) => {
-    const b = btn(active === key ? 'on' : '', null, () => { haptic('light'); go(hash); }, label);
+    const b = btn('nav-' + key + (active === key ? ' on' : ''), null, () => { haptic('light'); go(hash); }, label);
     if (key === 'profile' && state.me) b.appendChild(avatar(state.me, 'navav', 26));
+    else if (key === 'shorts' && active === key) b.appendChild(iconEl('shortsf'));
     else b.appendChild(iconEl(active === key && icon === 'home' ? 'homef' : icon));
-    b.appendChild(el('span', null, label));
+    b.appendChild(el('span', 'navlabel', label));
     if (badge > 0) b.appendChild(el('span', 'nbadge', badge > 99 ? '99+' : String(badge)));
     return b;
   };
@@ -669,14 +675,13 @@ function bottomNav(active) {
   const cbtn = el('span', 'btn'); cbtn.appendChild(iconEl('plus'));
   create.append(cbtn, el('span', null, 'Create'));
   nav.appendChild(create);
-  nav.appendChild(mk('messages', 'msg', 'Messages', '#/messages', state.unreadMsgs));
+  nav.appendChild(mk('shorts', 'shorts', 'Shorts', '#/videos'));
   nav.appendChild(mk('profile', 'user', 'Profile', '#/profile'));
   return nav;
 }
 function setScreen(node, activeNav) {
   state.observers.forEach(o => { try { o.disconnect(); } catch (e) {} });
   state.observers = [];
-  if (state.chatTimer) { clearInterval(state.chatTimer); state.chatTimer = null; }
   app.innerHTML = '';
   app.appendChild(node);
   if (activeNav !== null) node.appendChild(bottomNav(activeNav || ''));
@@ -969,7 +974,7 @@ async function renderVideos() {
   const feed = el('div', 'vfeed');
   feed.appendChild(el('div', 'spinner'));
   scr.append(top, feed);
-  setScreen(scr, '');
+  setScreen(scr, 'shorts');
 
   let cursor = null, loadingMore = false, mode = 'foryou';
   async function loadVideos(m) {
@@ -1671,7 +1676,7 @@ function notifRow(n) {
   const verbs = {
     like: 'liked your ' + thing + '.', comment: 'commented on your ' + thing + '.',
     follow: 'started following you.', repost: 'reposted your ' + thing + '.',
-    message: 'sent you a message.', reply: 'replied to your comment.'
+    reply: 'replied to your comment.'
   };
   const row = btn('notif' + ((n.isRead ?? n.read) ? '' : ' unread'), null, () => {
     if (targetType === 'post' && targetId) go('#/post/' + encodeURIComponent(targetId));
@@ -1701,172 +1706,6 @@ function notifRow(n) {
     row.appendChild(img);
   }
   return row;
-}
-
-/* ---------- Messages ---------- */
-async function renderMessages() {
-  const scr = screenEl('messages');
-  const hd = el('div', 'subhd');
-  hd.appendChild(el('h2', null, 'Messages'));
-  scr.appendChild(hd);
-  const searchBox = el('div', 'searchbox');
-  searchBox.appendChild(iconEl('search'));
-  const input = document.createElement('input');
-  input.type = 'search'; input.placeholder = 'Search messages';
-  input.setAttribute('aria-label', 'Search messages');
-  searchBox.appendChild(input);
-  scr.appendChild(searchBox);
-  const list = el('div');
-  list.appendChild(el('div', 'spinner'));
-  scr.appendChild(list);
-  setScreen(scr, 'messages');
-  let convs = [];
-  function paint() {
-    const q = input.value.trim().toLowerCase();
-    list.innerHTML = '';
-    const shown = convs.filter(c => !q ||
-      (c.user.displayName + ' ' + c.user.username).toLowerCase().includes(q));
-    if (!shown.length) {
-      list.appendChild(emptyState('msg', q ? 'No chats found' : 'No messages yet',
-        q ? 'Try another name.' : 'Tap Message on a profile to start a conversation here.',
-        q ? null : 'Find people', q ? null : () => go('#/explore')));
-      return;
-    }
-    shown.forEach(c => {
-      const row = btn('row' + (c.unread > 0 ? ' unread' : ''), null,
-        () => go('#/chat/' + encodeURIComponent(c.user.id)));
-      row.appendChild(avatar(c.user, 'av', 48));
-      const who = el('div', 'who');
-      const n = el('div', 'n');
-      n.appendChild(el('span', null, c.user.displayName));
-      if (c.user.verified) n.appendChild(iconEl('verified'));
-      who.append(n, el('div', 'u', c.lastText || ''));
-      row.appendChild(who);
-      if (c.lastAt) row.appendChild(el('span', 'time', clockTime(c.lastAt)));
-      if (c.unread > 0) row.appendChild(el('span', 'badge', c.unread > 99 ? '99+' : String(c.unread)));
-      list.appendChild(row);
-    });
-  }
-  input.addEventListener('input', paint);
-  try {
-    const data = await api('/api/messages/conversations');
-    if (state.route !== 'messages') return;
-    convs = listOf(data, ['items', 'conversations']).map(c => {
-      const last = c.lastMessage || {};
-      return {
-        user: normUser(c.user || c.otherUser || c.participant),
-        lastText: typeof last === 'string' ? last : (last.text || c.lastText || ''),
-        lastAt: (typeof last === 'object' && last.createdAt) || c.updatedAt || c.lastAt || '',
-        unread: c.unreadCount || c.unread || 0
-      };
-    });
-    state.unreadMsgs = convs.reduce((a, c) => a + (c.unread || 0), 0);
-    paint();
-  } catch (err) {
-    if (state.route !== 'messages') return;
-    list.innerHTML = '';
-    list.appendChild(errorState(err.message, renderMessages));
-  }
-}
-async function renderChat(userId) {
-  const scr = screenEl('chat');
-  scr.style.paddingBottom = '0';
-  const wrap = el('div', 'chatwrap');
-  const head = el('div', 'chathead');
-  const backBtn = btn('ic', null, () => back('#/messages'), 'Back');
-  backBtn.style.color = 'var(--muted)'; backBtn.style.display = 'flex';
-  backBtn.appendChild(iconEl('chev'));
-  const whoBtn = btn('who', null, null, 'Profile');
-  whoBtn.append(el('div', 'n', '…'), el('div', 'u', ''));
-  head.append(backBtn, whoBtn);
-  const msgs = el('div', 'chatmsgs');
-  msgs.appendChild(el('div', 'spinner'));
-  const bar = el('div', 'chatbar');
-  const ta = document.createElement('textarea');
-  ta.rows = 1; ta.maxLength = 2000; ta.placeholder = 'Message…';
-  ta.setAttribute('aria-label', 'Message');
-  const send = btn('sendbtn', null, submit, 'Send message');
-  send.appendChild(iconEl('share'));
-  bar.append(ta, send);
-  wrap.append(head, msgs, bar);
-  scr.appendChild(wrap);
-  setScreen(scr, null);
-
-  let other = null;
-  function paintHead(user) {
-    other = user;
-    head.innerHTML = '';
-    head.appendChild(backBtn);
-    head.appendChild(avatar(user, '', 42));
-    const w = btn('who', null, () => go('#/user/' + encodeURIComponent(user.username || user.id)), 'Open profile');
-    const n = el('div', 'n');
-    n.appendChild(el('span', null, user.displayName));
-    if (user.verified) n.appendChild(iconEl('verified'));
-    w.append(n, el('div', 'u', user.username ? '@' + user.username : ''));
-    head.appendChild(w);
-    const menu = btn('ic', null, () => menuSheet(null, [
-      { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(user.username || user.id)) },
-      { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
-      { icon: 'block', label: 'Block', danger: true, fn: () =>
-        confirmSheet('Block this user?', 'Their posts and messages will no longer be visible to you.', 'Block', async () => {
-          try {
-            await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
-            toast('Blocked'); go('#/messages');
-          } catch (err) { toast(err.message, true); }
-        }) }
-    ]), 'More options');
-    menu.style.color = 'var(--muted)'; menu.style.display = 'flex';
-    menu.appendChild(iconEl('dots'));
-    head.appendChild(menu);
-  }
-  function bubble(m) {
-    const mine = m.senderId != null
-      ? String(m.senderId) === String(state.me.id)
-      : !!(m.mine || m.fromMe || (m.sender && String(m.sender.id) === String(state.me.id)));
-    const b = el('div', 'bubble ' + (mine ? 'me' : 'them'));
-    b.appendChild(document.createTextNode(m.text || ''));
-    if (m.createdAt) b.appendChild(el('span', 'bt', clockTime(m.createdAt)));
-    return b;
-  }
-  async function load(scroll) {
-    const data = await api('/api/messages/' + encodeURIComponent(userId));
-    if (state.route !== 'chat') return;
-    const user = normUser((data && (data.user || data.otherUser)) || { id: userId });
-    if (!other || other.id !== user.id) paintHead(user);
-    const items = listOf(data, ['items', 'messages']);
-    msgs.innerHTML = '';
-    if (!items.length) {
-      msgs.appendChild(emptyState('msg', 'Start the conversation', 'Send the first message — replies will land right here.'));
-    } else items.forEach(m => msgs.appendChild(bubble(m)));
-    if (scroll !== false) msgs.scrollTop = msgs.scrollHeight;
-  }
-  async function submit() {
-    const text = ta.value.trim();
-    if (!text) return;
-    send.disabled = true;
-    try {
-      const d = await api('/api/messages/' + encodeURIComponent(userId), { method: 'POST', body: { text } });
-      ta.value = '';
-      const empty = msgs.querySelector('.empty');
-      if (empty) empty.remove();
-      const m = (d && (d.message || d)) || {};
-      msgs.appendChild(bubble(Object.assign(
-        { text, senderId: state.me.id, createdAt: new Date().toISOString() },
-        m.text ? m : {})));
-      msgs.scrollTop = msgs.scrollHeight;
-      haptic('light');
-    } catch (err) { toast(err.message, true); }
-    send.disabled = false;
-  }
-  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
-  try { await load(); }
-  catch (err) {
-    if (state.route !== 'chat') return;
-    msgs.innerHTML = '';
-    msgs.appendChild(errorState(err.message, () => renderChat(userId)));
-    return;
-  }
-  state.chatTimer = setInterval(() => { if (state.route === 'chat') load(false).catch(() => {}); }, 20000);
 }
 
 /* ---------- Profile (own + other) ---------- */
@@ -1930,7 +1769,9 @@ async function renderProfile(idOrUsername) {
     pbtns.appendChild(btn('btn-ghost', 'Settings', () => go('#/settings')));
     pbtns.appendChild(btn('btn-grad', 'Edit profile', () => go('#/edit')));
   } else {
-    pbtns.appendChild(btn('btn-ghost', 'Message', () => go('#/chat/' + encodeURIComponent(user.id))));
+    if (user.telegramUsername) {
+      pbtns.appendChild(btn('btn-ghost', 'Message', () => openTelegramChat(user.telegramUsername)));
+    }
     const fb = followButton(user, false);
     fb.className = user.isFollowing ? 'btn-ghost' : 'btn-grad';
     const origClick = fb.onclick;
@@ -1942,7 +1783,7 @@ async function renderProfile(idOrUsername) {
       { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
       { icon: 'block', label: user.isBlocked ? 'Unblock' : 'Block', danger: true, fn: () =>
         confirmSheet(user.isBlocked ? 'Unblock this user?' : 'Block this user?',
-          user.isBlocked ? 'Their posts will become visible to you again.' : 'Their posts and messages will no longer be visible to you.',
+          user.isBlocked ? 'Their posts will become visible to you again.' : 'Their posts will no longer be visible to you.',
           user.isBlocked ? 'Unblock' : 'Block', async () => {
             try {
               const d = await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
@@ -2610,13 +2451,13 @@ function renderAbout(kind) {
   const add = (h, p) => { if (h) box.appendChild(el('h3', null, h)); box.appendChild(el('p', null, p)); };
   if (kind === 'privacy') {
     add('', 'TelePop runs on your Telegram account. There is no separate password, and TelePop never receives your Telegram password.');
-    add('What is stored', 'Your name, username, profile photo, and the posts, Shorts, Pops, comments and messages you send on TelePop — only what is needed to run the app.');
-    add('What never happens', 'Your data is never sold. Other users only see what you post publicly. Messages are visible only to you and the other person.');
+    add('What is stored', 'Your name, username, profile photo, and the posts, Shorts, Pops and comments you send on TelePop — only what is needed to run the app.');
+    add('What never happens', 'Your data is never sold. Other users only see what you post publicly.');
     add('You stay in control', 'You can delete your post, Short or comment at any time. You can block or report anyone — reports are never shown to the other user.');
     add('Questions', 'Every post and profile has a report option. That is the fastest way to reach the team.');
   } else {
-    add('', 'TelePop is the social feed inside Telegram — posts, Shorts, Pops, followers and messages, without leaving Telegram.');
-    add('How it works', 'The For You, Following and Trending tabs hold your feed. The Videos tab is full-screen Shorts. Pops are small moments from the day, shown at the top of the feed.');
+    add('', 'TelePop is the social feed inside Telegram — posts, Shorts, Pops and followers, without leaving Telegram.');
+    add('How it works', 'The For You, Following and Trending tabs hold your feed. Shorts in the bottom bar opens full-screen Shorts. Pops are small moments from the day, shown at the top of the feed. Messaging stays in Telegram — tap Message on a profile to open that person\'s Telegram chat.');
     add('Simple rules', 'Post your own real content. Spam, abuse, scams and passing off content from other people as your own are not allowed. Report anything like that — the team will review it.');
     add('Version', 'TelePop Phase 1. If something looks wrong, report it from the post or profile menu.');
   }
@@ -2625,7 +2466,7 @@ function renderAbout(kind) {
 }
 
 /* ---------- Router ---------- */
-const ROOT_ROUTES = ['feed', 'explore', 'create', 'messages', 'profile', 'videos'];
+const ROOT_ROUTES = ['feed', 'explore', 'create', 'shorts', 'profile', 'videos'];
 function go(hash) {
   if (location.hash === hash) { route(); return; }
   location.hash = hash;
@@ -2656,11 +2497,9 @@ function route() {
   }
   switch (name) {
     case 'feed': renderFeed(); break;
-    case 'videos': renderVideos(); break;
+    case 'videos': case 'shorts': state.route = 'videos'; renderVideos(); break;
     case 'create': renderCreate(); break;
     case 'explore': renderExplore(query.get('q') || ''); break;
-    case 'messages': renderMessages(); break;
-    case 'chat': renderChat(decodeURIComponent(parts[1] || '')); break;
     case 'profile': renderProfile(null); break;
     case 'user': state.route = 'user'; renderProfile(decodeURIComponent(parts[1] || '')); break;
     case 'post': renderPostDetail(decodeURIComponent(parts[1] || '')); break;
@@ -2718,7 +2557,6 @@ function paintBadges() {
   };
   paint(document.querySelector('button[aria-label="Notifications"]'),
     prefs.notifications ? state.unreadNotifs : 0);
-  paint(document.querySelector('.nav button[aria-label="Messages"]'), state.unreadMsgs);
 }
 async function refreshBadges() {
   try {
@@ -2728,11 +2566,6 @@ async function refreshBadges() {
         ? data.unreadCount
         : listOf(data).filter(n => !(n.isRead ?? n.read)).length;
     }
-  } catch (e) {}
-  try {
-    const data = await api('/api/messages/conversations');
-    state.unreadMsgs = listOf(data, ['items', 'conversations'])
-      .reduce((a, c) => a + (c.unreadCount || c.unread || 0), 0);
   } catch (e) {}
 }
 async function boot() {
