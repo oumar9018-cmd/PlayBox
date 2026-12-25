@@ -262,7 +262,11 @@ function normItem(it) {
     author: normUser(it.author || it.user),
     text: it.text || it.caption || '',
     mediaUrl: it.mediaUrl || it.media_url || '',
+    posterUrl: it.posterUrl || it.poster_url || '',
     mediaType: it.mediaType || (it.type === 'short' ? 'video' : ''),
+    durationSeconds: it.durationSeconds != null ? it.durationSeconds : (it.duration_seconds != null ? it.duration_seconds : null),
+    width: it.width || null,
+    height: it.height || null,
     createdAt: it.createdAt || it.created_at || '',
     counts: {
       likes: c.likes || 0, comments: c.comments || 0, reposts: c.reposts || 0,
@@ -296,6 +300,49 @@ function nameWithBadge(user, cls) {
   s.appendChild(el('span', null, user.displayName || user.username || ''));
   if (user.verified) s.appendChild(iconEl('verified'));
   return s;
+}
+function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (!total) return '';
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+function appendVideoThumb(container, mediaUrlValue, posterUrlValue) {
+  const url = mediaUrl(mediaUrlValue);
+  const poster = mediaUrl(posterUrlValue);
+  const addFallbackVideo = () => {
+    if (!url || container.querySelector('video.short-thumb-video')) return;
+    const v = document.createElement('video');
+    v.className = 'short-thumb-video';
+    v.src = url + (url.includes('#') ? '' : '#t=0.1');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = prefs.dataSaver ? 'none' : 'metadata';
+    v.tabIndex = -1;
+    v.setAttribute('aria-hidden', 'true');
+    v.setAttribute('webkit-playsinline', '');
+    v.addEventListener('loadedmetadata', () => {
+      // Some Android WebViews keep a black surface until an explicit seek,
+      // even with a media fragment. A tiny seek forces the first frame.
+      try {
+        if (v.duration > 0.25 && v.currentTime < 0.05) v.currentTime = 0.1;
+      } catch (e) {}
+    });
+    container.appendChild(v);
+  };
+  if (poster) {
+    const img = el('img', 'short-thumb-img');
+    img.src = poster;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.addEventListener('error', () => { img.remove(); addFallbackVideo(); });
+    container.appendChild(img);
+  } else {
+    addFallbackVideo();
+  }
+}
+function durationBadge(item) {
+  const label = formatDuration(item && item.durationSeconds);
+  return label ? el('span', 'duration-badge', label) : null;
 }
 function followButton(user, plus) {
   if (isMe(user)) return el('span');
@@ -513,19 +560,35 @@ function postCard(item, opts) {
   }
   const mUrl = mediaUrl(item.mediaUrl);
   if (mUrl) {
-    const ph = el('div', 'pphoto');
-    if (item.mediaType === 'video' || item.type === 'short') {
+    if (item.type === 'short') {
+      const ph = btn('pphoto shortfeed', null, () => openItem(item), 'Open Short');
+      const ratio = item.width && item.height
+        ? Math.min(1.91, Math.max(0.4, item.width / item.height))
+        : 9 / 16;
+      ph.style.setProperty('--short-ar', String(ratio));
+      appendVideoThumb(ph, item.mediaUrl, item.posterUrl);
+      const play = el('span', 'short-play');
+      play.appendChild(iconEl('play'));
+      ph.appendChild(play);
+      const badge = durationBadge(item);
+      if (badge) ph.appendChild(badge);
+      card.appendChild(ph);
+    } else if (item.mediaType === 'video') {
+      const ph = el('div', 'pphoto');
       const v = document.createElement('video');
       v.src = mUrl; v.controls = true; v.playsInline = true;
       v.preload = prefs.dataSaver ? 'none' : 'metadata';
+      if (item.posterUrl) v.poster = mediaUrl(item.posterUrl);
       ph.appendChild(v);
+      card.appendChild(ph);
     } else {
+      const ph = el('div', 'pphoto');
       const img = el('img'); img.src = mUrl; img.alt = ''; img.loading = 'lazy';
       img.addEventListener('error', () => ph.remove());
       if (!opts.detail) img.addEventListener('click', () => openItem(item));
       ph.appendChild(img);
+      card.appendChild(ph);
     }
-    card.appendChild(ph);
   }
 
   const acts = el('div', 'pacts');
@@ -818,16 +881,15 @@ function shortsStrip(shorts) {
       state.pendingVideos = { items: shorts, startId: item.id };
       go('#/videos');
     }, 'Open Short');
-    const url = mediaUrl(item.mediaUrl);
-    if (url) {
-      const v = document.createElement('video');
-      v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
-      card.appendChild(v);
+    if (item.mediaUrl) {
+      appendVideoThumb(card, item.mediaUrl, item.posterUrl);
     } else {
       const no = el('div', 'noimg'); no.appendChild(iconEl('video')); card.appendChild(no);
     }
     const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
     card.appendChild(vw);
+    const badge = durationBadge(item);
+    if (badge) card.appendChild(badge);
     if (item.text) card.appendChild(el('span', 'cap', item.text.slice(0, 60)));
     row.appendChild(card);
   });
@@ -1202,6 +1264,7 @@ function renderCreate() {
   setScreen(scr, 'create');
 
   let imageFile = null, videoFile = null, videoMeta = null, previewUrl = '';
+  let posterBlob = null, posterPromise = null;
   function clearPreview() { if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; } }
 
   function setMode(mode) {
@@ -1292,6 +1355,31 @@ function renderCreate() {
     const uploadBox = btn('uploadbox', null, () => fileInput.click(), 'Choose a video');
     uploadBox.append(iconEl('video'), el('b', null, 'Drop your Short here'),
       el('span', null, 'MP4 or MOV · 60 sec max · 20 MB max · vertical 9:16 works best'));
+    function capturePoster(source, dur) {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = blob => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(blob || null);
+        };
+        const timer = setTimeout(() => finish(null), 4000);
+        source.addEventListener('seeked', () => {
+          try {
+            const scale = Math.min(1, 540 / (source.videoWidth || 540), 960 / (source.videoHeight || 960));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((source.videoWidth || 540) * scale));
+            canvas.height = Math.max(1, Math.round((source.videoHeight || 960) * scale));
+            canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => finish(blob), 'image/jpeg', 0.82);
+          } catch (e) { finish(null); }
+        }, { once: true });
+        try {
+          source.currentTime = Math.min(0.5, Math.max(0.05, dur / 10));
+        } catch (e) { finish(null); }
+      });
+    }
     fileInput.addEventListener('change', () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
@@ -1300,8 +1388,9 @@ function renderCreate() {
         fileInput.value = ''; return;
       }
       clearPreview(); previewUrl = URL.createObjectURL(f);
+      posterBlob = null; posterPromise = null;
       const probe = document.createElement('video');
-      probe.preload = 'metadata'; probe.src = previewUrl;
+      probe.preload = 'metadata'; probe.muted = true; probe.playsInline = true; probe.src = previewUrl;
       probe.addEventListener('loadedmetadata', () => {
         const dur = probe.duration || 0;
         if (dur > 60.5) {
@@ -1313,12 +1402,16 @@ function renderCreate() {
         }
         videoFile = f;
         videoMeta = { durationSeconds: Math.round(dur * 10) / 10, width: probe.videoWidth || 0, height: probe.videoHeight || 0 };
+        posterPromise = capturePoster(probe, dur).then(blob => {
+          if (videoFile === f) posterBlob = blob;
+          return blob;
+        });
         previewBox.innerHTML = '';
         const pv = el('div', 'preview');
         const v = document.createElement('video');
         v.src = previewUrl; v.controls = true; v.playsInline = true; v.loop = true; v.muted = true;
         const rm = btn('rm', null, () => {
-          videoFile = null; videoMeta = null; clearPreview();
+          videoFile = null; videoMeta = null; posterBlob = null; posterPromise = null; clearPreview();
           previewBox.innerHTML = ''; uploadBox.style.display = '';
           submitBtn.disabled = true; fileInput.value = '';
         }, 'Remove video');
@@ -1348,6 +1441,8 @@ function renderCreate() {
       form.append('durationSeconds', String(videoMeta.durationSeconds));
       form.append('width', String(videoMeta.width));
       form.append('height', String(videoMeta.height));
+      const poster = posterBlob || (posterPromise ? await posterPromise.catch(() => null) : null);
+      if (poster) form.append('poster', poster, 'poster.jpg');
       try {
         await api('/api/shorts', { method: 'POST', form });
         toast('Short published'); haptic('success');
@@ -1452,14 +1547,11 @@ function renderExplore(initialQ) {
           state.pendingVideos = { items: shorts, startId: item.id };
           go('#/videos');
         }, 'Open Short');
-        const url = mediaUrl(item.mediaUrl);
-        if (url) {
-          const v = document.createElement('video');
-          v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
-          g.appendChild(v);
-        }
+        if (item.mediaUrl) appendVideoThumb(g, item.mediaUrl, item.posterUrl);
         const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
         g.appendChild(vw);
+        const badge = durationBadge(item);
+        if (badge) g.appendChild(badge);
         mosaic.appendChild(g);
       });
       results.appendChild(mosaic);
@@ -1849,14 +1941,11 @@ async function renderProfile(idOrUsername) {
           state.pendingVideos = { items: shorts, startId: item.id };
           go('#/videos');
         }, 'Open Short');
-        const url = mediaUrl(item.mediaUrl);
-        if (url) {
-          const v = document.createElement('video');
-          v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
-          g.appendChild(v);
-        }
+        if (item.mediaUrl) appendVideoThumb(g, item.mediaUrl, item.posterUrl);
         const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
         g.appendChild(vw);
+        const badge = durationBadge(item);
+        if (badge) g.appendChild(badge);
         grid.appendChild(g);
       });
       gridBox.appendChild(grid);
@@ -1878,9 +1967,7 @@ async function renderProfile(idOrUsername) {
         }, 'View Pop');
         const url = mediaUrl(p.mediaUrl || '');
         if (url && (p.mediaType === 'video' || /\.(mp4|mov|webm)(\?|$)/i.test(url))) {
-          const v = document.createElement('video');
-          v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-          g.appendChild(v);
+          appendVideoThumb(g, p.mediaUrl, p.posterUrl);
         } else if (url) {
           const img = el('img'); img.src = url; img.alt = ''; img.loading = 'lazy';
           g.appendChild(img);
@@ -1963,6 +2050,83 @@ function renderEditProfile() {
     form.appendChild(f);
     return input;
   };
+  const bannerField = el('div', 'field');
+  bannerField.appendChild(el('label', null, 'Profile banner'));
+  const bannerInput = document.createElement('input');
+  bannerInput.type = 'file';
+  bannerInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
+  bannerInput.className = 'sr-only';
+  const bannerBtn = btn('banner-edit', null, () => bannerInput.click(), 'Change profile banner');
+  const bannerHint = el('div', 'hint', 'JPEG, PNG, WebP or GIF, up to 20 MB.');
+  const removeBanner = btn('banner-remove', 'Remove banner');
+  let bannerObjectUrl = '';
+  function paintBanner(url) {
+    bannerBtn.innerHTML = '';
+    const resolved = mediaUrl(url);
+    if (resolved) {
+      const img = el('img'); img.src = resolved; img.alt = '';
+      img.addEventListener('error', () => { img.remove(); bannerBtn.classList.add('empty'); });
+      bannerBtn.appendChild(img);
+      bannerBtn.classList.remove('empty');
+    } else {
+      bannerBtn.classList.add('empty');
+    }
+    const overlay = el('span', 'banner-edit-label');
+    overlay.append(iconEl('camera'), el('span', null, resolved ? 'Change banner' : 'Add banner'));
+    bannerBtn.appendChild(overlay);
+    removeBanner.style.display = resolved ? '' : 'none';
+  }
+  paintBanner(me.bannerUrl);
+  bannerInput.addEventListener('change', async () => {
+    const file = bannerInput.files && bannerInput.files[0];
+    bannerInput.value = '';
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { toast('This banner is over 20 MB.', true); return; }
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) {
+      toast('Banner must be JPEG, PNG, WebP or GIF.', true);
+      return;
+    }
+    if (bannerObjectUrl) URL.revokeObjectURL(bannerObjectUrl);
+    bannerObjectUrl = URL.createObjectURL(file);
+    paintBanner(bannerObjectUrl);
+    bannerBtn.disabled = true;
+    removeBanner.disabled = true;
+    try {
+      const formData = new FormData();
+      formData.append('banner', file);
+      const d = await api('/api/me/banner', { method: 'POST', form: formData });
+      state.me = normUser((d && (d.user || d)) || state.me);
+      me.bannerUrl = state.me.bannerUrl;
+      paintBanner(state.me.bannerUrl);
+      toast('Banner updated'); haptic('success');
+    } catch (err) {
+      paintBanner(me.bannerUrl);
+      toast(err.message, true); haptic('error');
+    } finally {
+      bannerBtn.disabled = false;
+      removeBanner.disabled = false;
+      if (bannerObjectUrl) { URL.revokeObjectURL(bannerObjectUrl); bannerObjectUrl = ''; }
+    }
+  });
+  removeBanner.addEventListener('click', async () => {
+    removeBanner.disabled = true;
+    bannerBtn.disabled = true;
+    try {
+      const d = await api('/api/me/banner', { method: 'DELETE' });
+      state.me = normUser((d && (d.user || d)) || state.me);
+      me.bannerUrl = '';
+      paintBanner('');
+      toast('Banner removed'); haptic('success');
+    } catch (err) {
+      toast(err.message, true); haptic('error');
+    } finally {
+      removeBanner.disabled = false;
+      bannerBtn.disabled = false;
+    }
+  });
+  bannerField.append(bannerBtn, bannerInput, bannerHint, removeBanner);
+  form.appendChild(bannerField);
+
   const nameIn = mkField('Display name', me.displayName, 50);
   const userIn = mkField('Username', me.username, 32, 'Letters, numbers and underscores only. If the username is taken, it will not save.');
   const bioIn = mkField('Bio', me.bio, 160, '', true);
