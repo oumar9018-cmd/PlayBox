@@ -1,0 +1,2193 @@
+'use strict';
+/* TelePop Phase 1 frontend — Telegram Mini App.
+   Design lock: design/index.html (dark navy + white light).
+   Koi sample/fake data nahi: har count, post, user API se aata hai. */
+
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $('#app');
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+
+/* ---------- icons (design wali ek line family, stroke 1.8) ---------- */
+function ic(path, fill) {
+  return '<svg viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') +
+    '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+}
+const I = {
+  chev: ic('<path d="M15 5l-7 7 7 7"/>'),
+  chevr: ic('<path d="M9 5l7 7-7 7"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  bookmark: ic('<path d="M6 3h12v18l-6-4.5L6 21z"/>'),
+  dots: ic('<circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/>'),
+  x: ic('<path d="M5 5l14 14M19 5L5 19"/>'),
+  heart: ic('<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.2 4.8 7.8 4.8c1.7 0 3.3.9 4.2 2.3.9-1.4 2.5-2.3 4.2-2.3 2.6 0 4.8 2 4.8 4.8 0 3.7-3 6.9-9 10.9z"/>'),
+  heartf: ic('<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.2 4.8 7.8 4.8c1.7 0 3.3.9 4.2 2.3.9-1.4 2.5-2.3 4.2-2.3 2.6 0 4.8 2 4.8 4.8 0 3.7-3 6.9-9 10.9z"/>', true),
+  comment: ic('<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/>'),
+  repost: ic('<path d="M17 3l3 3-3 3"/><path d="M20 6H8a4 4 0 0 0-4 4v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a4 4 0 0 0 4-4v-1"/>'),
+  share: ic('<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'),
+  eye: ic('<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/>'),
+  homef: ic('<path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/>', true),
+  compass: ic('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+  msg: ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>'),
+  bell: ic('<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>'),
+  plus: ic('<path d="M12 5v14M5 12h14"/>'),
+  play: ic('<path d="M7 4.5v15l13-7.5z"/>', true),
+  pause: ic('<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/>', true),
+  vol: ic('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>'),
+  verified: '<svg viewBox="0 0 24 24" aria-label="Verified"><path fill="#2ea6ff" d="M12 1.7l2.5 2 3.2-.3 1 3 3 1.2-1.2 3 1.2 3-3 1.2-1 3-3.2-.3-2.5 2-2.5-2-3.2.3-1-3-3-1.2 1.2-3L2.3 7.6l3-1.2 1-3 3.2.3z"/><path fill="#fff" d="M10.8 15.6l-3-3 1.4-1.4 1.6 1.6 4-4 1.4 1.4z"/></svg>',
+  image: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/>'),
+  video: ic('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>'),
+  settings: ic('<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>'),
+  moon: ic('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'),
+  shield: ic('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
+  pin: ic('<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>'),
+  globe: ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  block: ic('<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/>'),
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor"/>'),
+  check: ic('<path d="M4 12.5l5 5L20 6.5"/>'),
+  link: ic('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+  trash: ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
+  flag: ic('<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>'),
+  pencil: ic('<path d="M16.5 4.5l3 3L8 19l-4 1 1-4z"/>'),
+  camera: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  zap: ic('<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>'),
+  user: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>')
+};
+function iconEl(name) {
+  const s = document.createElement('span');
+  s.style.display = 'contents';
+  s.innerHTML = I[name] || '';
+  return s;
+}
+
+/* ---------- DOM helpers (user text hamesha textContent se — XSS band) ---------- */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function btn(cls, text, onClick, label) {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  if (label) b.setAttribute('aria-label', label);
+  if (onClick) b.addEventListener('click', onClick);
+  return b;
+}
+/* Post text: hashtags neele, links sirf http/https. Baaki sab plain text node. */
+function richText(text) {
+  const frag = document.createDocumentFragment();
+  const parts = String(text || '').split(/(https?:\/\/[^\s]+|#[\p{L}\p{N}_]+|@[\w.]+)/gu);
+  parts.forEach(p => {
+    if (!p) return;
+    if (/^https?:\/\//.test(p)) {
+      const a = el('a', null, p);
+      a.href = p; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.addEventListener('click', e => {
+        if (tg && tg.openLink) { e.preventDefault(); tg.openLink(p); }
+      });
+      frag.appendChild(a);
+    } else if (p[0] === '#') {
+      const s = el('span', 'tag', p);
+      s.style.cursor = 'pointer';
+      s.addEventListener('click', e => { e.stopPropagation(); go('#/explore?q=' + encodeURIComponent(p)); });
+      frag.appendChild(s);
+    } else if (p[0] === '@') {
+      const s = el('span', 'tag', p);
+      s.style.cursor = 'pointer';
+      s.addEventListener('click', e => { e.stopPropagation(); go('#/user/' + encodeURIComponent(p.slice(1))); });
+      frag.appendChild(s);
+    } else frag.appendChild(document.createTextNode(p));
+  });
+  return frag;
+}
+
+/* ---------- config / prefs / state ---------- */
+function resolveApiBase() {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q) { try { localStorage.setItem('telepop_api_base', q); } catch (e) {} return q.replace(/\/$/, ''); }
+  let saved = '';
+  try { saved = localStorage.getItem('telepop_api_base') || ''; } catch (e) {}
+  return (saved || window.TELEPOP_API_BASE || '').replace(/\/$/, '');
+}
+const API_BASE = resolveApiBase();
+function resolveInitData() {
+  if (tg && tg.initData) return tg.initData;
+  try { return localStorage.getItem('telepop_init_data') || ''; } catch (e) { return ''; }
+}
+const prefs = (() => {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem('telepop_prefs') || '{}'); } catch (e) {}
+  return Object.assign({ theme: '', notifications: true, reducedMotion: false, dataSaver: false }, p);
+})();
+function savePrefs() { try { localStorage.setItem('telepop_prefs', JSON.stringify(prefs)); } catch (e) {} }
+function applyPrefs() {
+  const light = prefs.theme ? prefs.theme === 'light' : (tg && tg.colorScheme === 'light');
+  document.body.classList.toggle('light', !!light);
+  document.body.classList.toggle('reduced-motion', !!prefs.reducedMotion);
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.content = light ? '#ffffff' : '#101d29';
+  if (tg && tg.setHeaderColor) { try { tg.setHeaderColor(light ? '#ffffff' : '#101d29'); } catch (e) {} }
+  if (tg && tg.setBackgroundColor) { try { tg.setBackgroundColor(light ? '#ffffff' : '#101d29'); } catch (e) {} }
+}
+const state = {
+  me: null, initData: '', route: '', navStack: [],
+  feedTab: 'foryou', feedItems: [], feedCursor: null, feedDone: false,
+  pops: [], stripShorts: [], itemCache: new Map(), viewed: new Set(),
+  unreadNotifs: 0, unreadMsgs: 0, pendingVideos: null, createMode: 'post',
+  chatTimer: null, observers: []
+};
+function cacheItem(item) {
+  if (!item || item.id == null) return;
+  state.itemCache.set(String(item.id), item);
+  try { sessionStorage.setItem('tp_item_' + item.id, JSON.stringify(item)); } catch (e) {}
+}
+function cachedItem(id) {
+  if (state.itemCache.has(String(id))) return state.itemCache.get(String(id));
+  try {
+    const raw = sessionStorage.getItem('tp_item_' + id);
+    if (raw) { const it = JSON.parse(raw); state.itemCache.set(String(id), it); return it; }
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- format helpers ---------- */
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n < 1000) return String(n);
+  if (n < 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  if (n < 1000000) return Math.round(n / 1000) + 'K';
+  if (n < 10000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  return Math.round(n / 1000000) + 'M';
+}
+function timeAgo(ts) {
+  const t = typeof ts === 'number' ? ts : Date.parse(ts || '');
+  if (!t || isNaN(t)) return '';
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  if (s < 604800) return Math.floor(s / 86400) + 'd ago';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+function clockTime(ts) {
+  const t = typeof ts === 'number' ? ts : Date.parse(ts || '');
+  if (!t || isNaN(t)) return '';
+  const d = new Date(t), now = new Date();
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+/* Sirf http/https ya API-relative media URL chalega. javascript: waghera band. */
+function mediaUrl(u) {
+  if (!u || typeof u !== 'string') return '';
+  if (/^https?:\/\//i.test(u)) return u;
+  if (/^blob:/i.test(u)) return u;
+  if (u.startsWith('//')) return 'https:' + u;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '';
+  return API_BASE + (u.startsWith('/') ? u : '/' + u);
+}
+function haptic(kind) {
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (kind === 'success' || kind === 'error' || kind === 'warning') tg.HapticFeedback.notificationOccurred(kind);
+    else tg.HapticFeedback.impactOccurred(kind || 'light');
+  } catch (e) {}
+}
+let toastTimer = null;
+function toast(msg, isErr) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 3200);
+}
+
+/* ---------- API layer: {ok:true,data} / {ok:false,error:{code,message}} ---------- */
+async function api(path, opts) {
+  opts = opts || {};
+  if (!navigator.onLine) throw new Error('You are offline. Check your connection and try again.');
+  const headers = { 'X-Telegram-Init-Data': state.initData };
+  let body;
+  if (opts.form) body = opts.form;
+  else if (opts.body !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.body); }
+  let res;
+  try {
+    res = await fetch(API_BASE + path, { method: opts.method || 'GET', headers, body });
+  } catch (e) {
+    throw new Error('Server se connection nahi ho raha. Thodi der baad phir try karo.');
+  }
+  let json = null;
+  try { json = await res.json(); } catch (e) {}
+  if (!json || json.ok !== true) {
+    const m = json && json.error && json.error.message;
+    throw new Error(m || ('Request failed (' + res.status + '). Phir try karo.'));
+  }
+  return json.data;
+}
+function listOf(data, keys) {
+  if (Array.isArray(data)) return data;
+  if (!data) return [];
+  for (const k of (keys || ['items'])) if (Array.isArray(data[k])) return data[k];
+  return [];
+}
+/* User / item shape ko ek jagah normalize karo, taaki har screen ek jaisi chale. */
+function normUser(u) {
+  if (!u) return { id: '', username: '', displayName: 'TelePop user', photoUrl: '', verified: false, isFollowing: false };
+  const c = u.counts || {};
+  return {
+    id: u.id != null ? u.id : (u.userId != null ? u.userId : ''),
+    username: u.username || '',
+    displayName: u.displayName || u.name || u.username || 'TelePop user',
+    photoUrl: u.photoUrl || u.avatarUrl || u.photo_url || '',
+    bannerUrl: u.bannerUrl || u.banner_url || '',
+    bio: u.bio || '',
+    verified: !!u.verified,
+    isFollowing: !!(u.isFollowing || u.following),
+    isBlocked: !!(u.isBlocked || u.blocked),
+    counts: {
+      followers: c.followers != null ? c.followers : (u.followersCount || 0),
+      following: c.following != null ? c.following : (u.followingCount || 0),
+      posts: c.posts != null ? c.posts : (u.postsCount || 0),
+      likes: c.likes != null ? c.likes : (u.likesCount || 0)
+    }
+  };
+}
+function normItem(it) {
+  if (!it) return null;
+  const c = it.counts || {}, v = it.viewer || {};
+  const out = {
+    id: it.id,
+    type: it.type === 'short' || it.type === 'video' ? 'short' : 'post',
+    author: normUser(it.author || it.user),
+    text: it.text || it.caption || '',
+    mediaUrl: it.mediaUrl || it.media_url || '',
+    mediaType: it.mediaType || (it.type === 'short' ? 'video' : ''),
+    createdAt: it.createdAt || it.created_at || '',
+    counts: {
+      likes: c.likes || 0, comments: c.comments || 0, reposts: c.reposts || 0,
+      saves: c.saves || 0, views: c.views || 0
+    },
+    viewer: { liked: !!v.liked, saved: !!v.saved, reposted: !!v.reposted }
+  };
+  cacheItem(out);
+  return out;
+}
+const itemPath = item => '/api/' + (item.type === 'short' ? 'shorts' : 'posts') + '/' + encodeURIComponent(item.id);
+const isMe = user => state.me && String(user && user.id) === String(state.me.id);
+
+/* ---------- shared components ---------- */
+function avatar(user, cls, size) {
+  const wrap = el('span', 'avf ' + (cls || ''));
+  if (size) { wrap.style.width = size + 'px'; wrap.style.height = size + 'px'; wrap.style.fontSize = Math.round(size * 0.42) + 'px'; }
+  const url = mediaUrl(user && user.photoUrl);
+  const initial = ((user && (user.displayName || user.username)) || '?').trim().charAt(0).toUpperCase() || '?';
+  wrap.textContent = initial;
+  if (url) {
+    const img = el('img'); img.src = url; img.alt = ''; img.loading = 'lazy';
+    img.addEventListener('error', () => img.remove());
+    wrap.textContent = ''; wrap.appendChild(img);
+  }
+  return wrap;
+}
+function nameWithBadge(user, cls) {
+  const s = el('span', cls);
+  s.style.display = 'inline-flex'; s.style.alignItems = 'center'; s.style.gap = '4px';
+  s.appendChild(el('span', null, user.displayName || user.username || ''));
+  if (user.verified) s.appendChild(iconEl('verified'));
+  return s;
+}
+function followButton(user, plus) {
+  if (isMe(user)) return el('span');
+  const b = btn('follow' + (user.isFollowing ? ' following' : ''),
+    user.isFollowing ? 'Following' : (plus ? '+ Follow' : 'Follow'));
+  b.addEventListener('click', async e => {
+    e.stopPropagation();
+    b.disabled = true;
+    try {
+      const d = await api('/api/users/' + encodeURIComponent(user.id) + '/follow', { method: 'POST', body: {} });
+      user.isFollowing = d && typeof d.following === 'boolean' ? d.following : !user.isFollowing;
+      if (d && typeof d.isFollowing === 'boolean') user.isFollowing = d.isFollowing;
+      b.textContent = user.isFollowing ? 'Following' : (plus ? '+ Follow' : 'Follow');
+      b.classList.toggle('following', user.isFollowing);
+      haptic('light');
+    } catch (err) { toast(err.message, true); }
+    b.disabled = false;
+  });
+  return b;
+}
+function skeletonPosts(n) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < (n || 2); i++) {
+    const sk = el('div', 'skel'); sk.setAttribute('aria-hidden', 'true');
+    const row = el('div', 'srow');
+    row.appendChild(el('div', 'shine sav'));
+    const col = el('div'); col.style.flex = '1';
+    const l1 = el('div', 'shine sline'); l1.style.width = '42%';
+    const l2 = el('div', 'shine sline'); l2.style.width = '26%'; l2.style.marginBottom = '0';
+    col.append(l1, l2); row.appendChild(col);
+    const ph = el('div', 'shine sphoto');
+    sk.append(row, ph); frag.appendChild(sk);
+  }
+  return frag;
+}
+function emptyState(icon, title, text, actionLabel, actionFn) {
+  const box = el('div', 'empty');
+  const eic = el('div', 'eic'); eic.appendChild(iconEl(icon));
+  box.append(eic, el('h3', null, title), el('p', null, text));
+  if (actionLabel) box.appendChild(btn('btn-grad', actionLabel, actionFn));
+  return box;
+}
+function errorState(msg, retryFn) {
+  const box = el('div', 'errbox');
+  box.append(el('h3', null, 'Kuch gadbad ho gayi'), el('p', null, msg || 'Phir try karo.'));
+  if (retryFn) box.appendChild(btn('btn-grad', 'Retry', retryFn));
+  return box;
+}
+function subHeader(title, backTo, rightBtn) {
+  const hd = el('div', 'subhd');
+  if (backTo !== null) {
+    const b = btn('ic', null, () => back(backTo), 'Back');
+    b.appendChild(iconEl('chev')); hd.appendChild(b);
+  }
+  hd.appendChild(el('h2', null, title));
+  if (rightBtn) hd.appendChild(rightBtn);
+  return hd;
+}
+/* Bottom sheet — menu / confirm / report sab yahin se. */
+function openSheet(build) {
+  closeSheet();
+  const wrap = el('div', 'sheetwrap'); wrap.id = 'sheetwrap';
+  const sheet = el('div', 'sheet'); sheet.setAttribute('role', 'dialog');
+  sheet.appendChild(el('div', 'grab'));
+  build(sheet);
+  wrap.appendChild(sheet);
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeSheet(); });
+  document.body.appendChild(wrap);
+  return sheet;
+}
+function closeSheet() { const w = $('#sheetwrap'); if (w) w.remove(); }
+function menuSheet(title, items) {
+  openSheet(sheet => {
+    if (title) sheet.appendChild(el('h3', null, title));
+    items.forEach(it => {
+      const b = btn('menuitem' + (it.danger ? ' danger' : ''), null, () => { closeSheet(); it.fn && it.fn(); });
+      b.appendChild(iconEl(it.icon || 'info'));
+      b.appendChild(el('span', null, it.label));
+      sheet.appendChild(b);
+    });
+  });
+}
+function confirmSheet(title, text, okLabel, onOk) {
+  openSheet(sheet => {
+    sheet.appendChild(el('h3', null, title));
+    const p = el('p', null, text); p.style.color = 'var(--muted)'; p.style.lineHeight = '1.55'; p.style.fontSize = '15px';
+    sheet.appendChild(p);
+    const row = el('div', 'btnrow');
+    row.appendChild(btn('btn-ghost', 'Cancel', closeSheet));
+    const ok = btn('btn-grad', okLabel, async () => { ok.disabled = true; await onOk(); closeSheet(); });
+    row.appendChild(ok);
+    sheet.appendChild(row);
+  });
+}
+function reportSheet(targetType, targetId) {
+  const reasons = ['Spam', 'Harassment or bullying', 'Hate speech', 'Violence', 'Sexual content', 'Misinformation', 'Other'];
+  openSheet(sheet => {
+    sheet.appendChild(el('h3', null, 'Report'));
+    const p = el('p', null, 'Wajah chuno. Report team tak jayegi, dusre user ko pata nahi chalega.');
+    p.style.color = 'var(--muted)'; p.style.fontSize = '14px'; p.style.marginBottom = '8px';
+    sheet.appendChild(p);
+    reasons.forEach(r => {
+      const b = btn('menuitem', null, async () => {
+        closeSheet();
+        try {
+          await api('/api/reports', { method: 'POST', body: { targetType, targetId, reason: r } });
+          toast('Report bhej di. Dhanyavaad.'); haptic('success');
+        } catch (err) { toast(err.message, true); }
+      });
+      b.appendChild(iconEl('flag')); b.appendChild(el('span', null, r));
+      sheet.appendChild(b);
+    });
+  });
+}
+async function shareItem(item) {
+  const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'videos' : 'post/' + item.id);
+  const text = (item.text || 'TelePop par dekho').slice(0, 140);
+  haptic('light');
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text));
+    return;
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title: 'TelePop', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Link copy ho gaya'); }
+  catch (e) { toast(url); }
+}
+/* Like / save / repost toggle — pehle UI, fail ho to wapas. */
+async function toggleAction(item, kind, ui) {
+  const key = kind === 'like' ? 'liked' : kind === 'save' ? 'saved' : 'reposted';
+  const countKey = kind === 'like' ? 'likes' : kind === 'save' ? 'saves' : 'reposts';
+  const before = item.viewer[key], beforeCount = item.counts[countKey];
+  item.viewer[key] = !before;
+  item.counts[countKey] = Math.max(0, beforeCount + (item.viewer[key] ? 1 : -1));
+  ui && ui();
+  try {
+    const d = await api(itemPath(item) + '/' + kind, { method: 'POST', body: {} });
+    if (d) {
+      if (typeof d[key] === 'boolean') item.viewer[key] = d[key];
+      if (d.counts && typeof d.counts[countKey] === 'number') item.counts[countKey] = d.counts[countKey];
+      else if (typeof d.count === 'number') item.counts[countKey] = d.count;
+    }
+    cacheItem(item);
+    ui && ui();
+  } catch (err) {
+    item.viewer[key] = before; item.counts[countKey] = beforeCount;
+    ui && ui();
+    toast(err.message, true);
+  }
+}
+function markViewed(item) {
+  const k = item.type + ':' + item.id;
+  if (state.viewed.has(k)) return;
+  state.viewed.add(k);
+  api(itemPath(item) + '/view', { method: 'POST', body: {} }).catch(() => {});
+}
+function itemMenu(item, onDeleted) {
+  const items = [
+    { icon: 'link', label: 'Copy link', fn: async () => {
+        const url = location.origin + location.pathname + '#/post/' + item.id;
+        try { await navigator.clipboard.writeText(url); toast('Link copy ho gaya'); } catch (e) { toast(url); }
+      } },
+    { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)) }
+  ];
+  if (isMe(item.author)) {
+    items.push({ icon: 'trash', label: item.type === 'short' ? 'Delete Short' : 'Delete post', danger: true, fn: () =>
+      confirmSheet('Delete kar dein?', 'Ye hamesha ke liye hat jayega. Wapas nahi aayega.', 'Delete', async () => {
+        try {
+          await api(itemPath(item), { method: 'DELETE' });
+          toast('Delete ho gaya'); haptic('success');
+          onDeleted && onDeleted();
+        } catch (err) { toast(err.message, true); }
+      }) });
+  } else {
+    items.push({ icon: 'flag', label: 'Report', fn: () => reportSheet(item.type, item.id) });
+    items.push({ icon: 'block', label: 'Block @' + (item.author.username || ''), danger: true, fn: () =>
+      confirmSheet('Block kar dein?', 'Inke posts aur messages tumhe nahi dikhenge.', 'Block', async () => {
+        try {
+          await api('/api/users/' + encodeURIComponent(item.author.id) + '/block', { method: 'POST', body: {} });
+          toast('Block ho gaya'); onDeleted && onDeleted();
+        } catch (err) { toast(err.message, true); }
+      }) });
+  }
+  menuSheet(null, items);
+}
+/* Design wala post card. */
+function postCard(item, opts) {
+  opts = opts || {};
+  const card = el('article', 'post');
+  const head = el('div', 'phead');
+  const avBtn = btn(null, null, () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)), 'Profile');
+  avBtn.style.padding = '0';
+  avBtn.appendChild(avatar(item.author, 'av', 41));
+  const who = el('div', 'who');
+  const un = el('div', 'un');
+  un.appendChild(el('span', null, '@' + (item.author.username || item.author.displayName)));
+  if (item.author.verified) un.appendChild(iconEl('verified'));
+  un.style.cursor = 'pointer';
+  un.addEventListener('click', () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)));
+  const meta = el('div', 'meta', item.author.displayName + (item.createdAt ? ' · ' + timeAgo(item.createdAt) : ''));
+  who.append(un, meta);
+  head.append(avBtn, who);
+  if (!isMe(item.author) && !opts.hideFollow) head.appendChild(followButton(item.author, true));
+  const dots = btn('dots', null, () => itemMenu(item, opts.onDeleted || (() => card.remove())), 'More options');
+  dots.appendChild(iconEl('dots'));
+  head.appendChild(dots);
+  card.appendChild(head);
+
+  if (item.text) {
+    const p = el('p', 'ptext');
+    p.appendChild(richText(item.text));
+    if (!opts.detail) { p.style.cursor = 'pointer'; p.addEventListener('click', () => openItem(item)); }
+    card.appendChild(p);
+  }
+  const mUrl = mediaUrl(item.mediaUrl);
+  if (mUrl) {
+    const ph = el('div', 'pphoto');
+    if (item.mediaType === 'video' || item.type === 'short') {
+      const v = document.createElement('video');
+      v.src = mUrl; v.controls = true; v.playsInline = true;
+      v.preload = prefs.dataSaver ? 'none' : 'metadata';
+      ph.appendChild(v);
+    } else {
+      const img = el('img'); img.src = mUrl; img.alt = ''; img.loading = 'lazy';
+      img.addEventListener('error', () => ph.remove());
+      if (!opts.detail) img.addEventListener('click', () => openItem(item));
+      ph.appendChild(img);
+    }
+    card.appendChild(ph);
+  }
+
+  const acts = el('div', 'pacts');
+  const likeBtn = btn('act', null, () => {
+    haptic('light');
+    likeBtn.classList.remove('pop-anim'); void likeBtn.offsetWidth; likeBtn.classList.add('pop-anim');
+    toggleAction(item, 'like', paint);
+  }, 'Like');
+  const cBtn = btn('act', null, () => opts.detail ? focusCommentBox() : openItem(item), 'Comments');
+  const rBtn = btn('act', null, () => { haptic('light'); toggleAction(item, 'repost', paint); }, 'Repost');
+  const sBtn = btn('act', null, () => shareItem(item), 'Share');
+  const saveBtn = btn('act', null, () => { haptic('light'); toggleAction(item, 'save', paint); }, 'Save');
+  saveBtn.style.marginRight = '0';
+  function paint() {
+    likeBtn.className = 'act' + (item.viewer.liked ? ' liked' : '');
+    likeBtn.innerHTML = '';
+    const ho = el('span', 'heart-o'); ho.innerHTML = I.heart;
+    const hf = el('span', 'heart-f'); hf.innerHTML = I.heartf;
+    likeBtn.append(ho, hf, el('b', null, fmt(item.counts.likes)));
+    cBtn.innerHTML = ''; cBtn.append(iconEl('comment'), el('b', null, fmt(item.counts.comments)));
+    rBtn.className = 'act' + (item.viewer.reposted ? ' on' : '');
+    rBtn.innerHTML = ''; rBtn.append(iconEl('repost'), el('b', null, fmt(item.counts.reposts)));
+    sBtn.innerHTML = ''; sBtn.append(iconEl('share'), el('b', null, ' '));
+    saveBtn.className = 'act' + (item.viewer.saved ? ' saved' : '');
+    saveBtn.innerHTML = ''; saveBtn.append(iconEl('bookmark'), el('b', null, ' '));
+  }
+  paint();
+  const views = el('span', 'views');
+  views.append(iconEl('eye'), el('span', null, fmt(item.counts.views) + ' views'));
+  acts.append(likeBtn, cBtn, rBtn, sBtn, saveBtn, views);
+  card.appendChild(acts);
+
+  if (!opts.detail && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) { markViewed(item); io.disconnect(); } });
+    }, { threshold: 0.5 });
+    io.observe(card);
+    state.observers.push(io);
+  }
+  return card;
+}
+function openItem(item) {
+  cacheItem(item);
+  if (item.type === 'short') { state.pendingVideos = { items: [item], startId: item.id }; go('#/videos'); }
+  else go('#/post/' + encodeURIComponent(item.id));
+}
+function focusCommentBox() { const t = $('#commentText'); if (t) t.focus(); }
+
+/* ---------- bottom nav (Feed / Explore / Create / Messages / Profile) ---------- */
+function bottomNav(active) {
+  const nav = el('nav', 'nav');
+  const mk = (key, icon, label, hash, badge) => {
+    const b = btn(active === key ? 'on' : '', null, () => { haptic('light'); go(hash); }, label);
+    if (key === 'profile' && state.me) b.appendChild(avatar(state.me, 'navav', 26));
+    else b.appendChild(iconEl(active === key && icon === 'home' ? 'homef' : icon));
+    b.appendChild(el('span', null, label));
+    if (badge > 0) b.appendChild(el('span', 'nbadge', badge > 99 ? '99+' : String(badge)));
+    return b;
+  };
+  nav.appendChild(mk('feed', 'home', 'Feed', '#/feed'));
+  nav.appendChild(mk('explore', 'compass', 'Explore', '#/explore'));
+  const create = btn('create' + (active === 'create' ? ' on' : ''), null, () => { haptic('medium'); go('#/create'); }, 'Create');
+  const cbtn = el('span', 'btn'); cbtn.appendChild(iconEl('plus'));
+  create.append(cbtn, el('span', null, 'Create'));
+  nav.appendChild(create);
+  nav.appendChild(mk('messages', 'msg', 'Messages', '#/messages', state.unreadMsgs));
+  nav.appendChild(mk('profile', 'user', 'Profile', '#/profile'));
+  return nav;
+}
+function setScreen(node, activeNav) {
+  state.observers.forEach(o => { try { o.disconnect(); } catch (e) {} });
+  state.observers = [];
+  if (state.chatTimer) { clearInterval(state.chatTimer); state.chatTimer = null; }
+  app.innerHTML = '';
+  app.appendChild(node);
+  if (activeNav !== null) node.appendChild(bottomNav(activeNav || ''));
+  window.scrollTo(0, 0);
+}
+function screenEl(id) { const s = el('section', 'screen on'); if (id) s.id = id; return s; }
+
+/* ---------- Pops (stories) ---------- */
+async function loadPops(row) {
+  row.innerHTML = '';
+  const my = btn('pop', null, () => $('#popFile').click(), 'Add your Pop');
+  const ring = el('div', 'ring');
+  const inner = el('div', 'my'); inner.appendChild(iconEl('plus'));
+  ring.appendChild(inner);
+  my.append(ring, el('span', null, 'My Pop'));
+  row.appendChild(my);
+  try {
+    const data = await api('/api/pops');
+    state.pops = listOf(data).map(p => ({
+      id: p.id, author: normUser(p.author || p.user),
+      mediaUrl: p.mediaUrl || p.media_url || '', mediaType: p.mediaType || '',
+      createdAt: p.createdAt || '', viewed: !!(p.viewed || (p.viewer && p.viewer.viewed))
+    }));
+    state.pops.forEach((pop, idx) => {
+      const b = btn('pop' + (pop.viewed ? ' viewed' : ''), null, () => openPopViewer(idx), 'View Pop');
+      const r = el('div', 'ring');
+      r.appendChild(avatar(pop.author, '', 52));
+      b.append(r, el('span', null, '@' + (pop.author.username || pop.author.displayName)));
+      row.appendChild(b);
+    });
+  } catch (err) {
+    const note = el('span', null, 'Pops load nahi hue');
+    note.style.color = 'var(--muted)'; note.style.fontSize = '13px'; note.style.alignSelf = 'center';
+    row.appendChild(note);
+  }
+}
+function openPopViewer(startIdx) {
+  closePopViewer();
+  let idx = startIdx, timer = null;
+  const view = el('div', 'popview'); view.id = 'popview';
+  const barWrap = el('div', 'pvbar'); const bar = el('i'); barWrap.appendChild(bar);
+  const head = el('div', 'pvhead');
+  const mediaBox = el('div', 'pvmedia');
+  view.append(barWrap, head, mediaBox);
+  document.body.appendChild(view);
+  function show() {
+    clearTimeout(timer);
+    const pop = state.pops[idx];
+    if (!pop) { closePopViewer(); return; }
+    head.innerHTML = '';
+    head.appendChild(avatar(pop.author, '', 38));
+    const n = el('div', 'n', '@' + (pop.author.username || pop.author.displayName));
+    if (pop.createdAt) n.appendChild(el('span', null, timeAgo(pop.createdAt)));
+    head.appendChild(n);
+    const close = btn(null, null, closePopViewer, 'Close'); close.appendChild(iconEl('x'));
+    head.appendChild(close);
+    mediaBox.innerHTML = '';
+    const url = mediaUrl(pop.mediaUrl);
+    const isVideo = pop.mediaType === 'video' || /\.(mp4|mov|webm)(\?|$)/i.test(url);
+    let dur = 5000;
+    if (isVideo) {
+      const v = document.createElement('video');
+      v.src = url; v.autoplay = true; v.playsInline = true; v.muted = false;
+      v.addEventListener('loadedmetadata', () => { dur = Math.min(30000, (v.duration || 5) * 1000); restartBar(dur); });
+      v.addEventListener('ended', next);
+      mediaBox.appendChild(v);
+    } else {
+      const img = el('img'); img.src = url; img.alt = '';
+      mediaBox.appendChild(img);
+      restartBar(dur);
+    }
+    const prev = btn('pvnav prev', null, () => { if (idx > 0) { idx--; show(); } }, 'Previous Pop');
+    const nxt = btn('pvnav next', null, next, 'Next Pop');
+    mediaBox.append(prev, nxt);
+    if (!pop.viewed) {
+      pop.viewed = true;
+      api('/api/pops/' + encodeURIComponent(pop.id) + '/view', { method: 'POST', body: {} }).catch(() => {});
+    }
+    timer = setTimeout(next, dur + 400);
+  }
+  function restartBar(dur) {
+    bar.style.transition = 'none'; bar.style.width = '0';
+    void bar.offsetWidth;
+    bar.style.transition = 'width ' + dur + 'ms linear'; bar.style.width = '100%';
+  }
+  function next() { idx++; if (idx >= state.pops.length) closePopViewer(); else show(); }
+  view._cleanup = () => clearTimeout(timer);
+  show();
+}
+function closePopViewer() {
+  const v = $('#popview');
+  if (v) { if (v._cleanup) v._cleanup(); v.remove(); }
+}
+async function uploadPop(file) {
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { toast('Pop 20 MB se bada hai. Chhoti file chuno.', true); return; }
+  const form = new FormData();
+  form.append('media', file);
+  toast('Pop upload ho raha hai…');
+  try {
+    await api('/api/pops', { method: 'POST', form });
+    toast('Pop lag gaya'); haptic('success');
+    if (state.route === 'feed') renderFeed();
+  } catch (err) { toast(err.message, true); haptic('error'); }
+}
+
+/* ---------- Feed ---------- */
+function feedHeader() {
+  const hd = el('header', 'hd');
+  const logo = el('div', 'logo');
+  const li = el('img'); li.src = 'logo.svg'; li.alt = 'TelePop';
+  li.style.width = '100%'; li.style.height = '100%';
+  logo.appendChild(li);
+  const brand = el('div', 'brand');
+  const nm = el('div', 'nm');
+  const nmText = el('span');
+  nmText.appendChild(document.createTextNode('Tele'));
+  nmText.appendChild(el('span', 'pop', 'Pop'));
+  nm.append(nmText, iconEl('verified'));
+  brand.append(nm, el('div', 'sub', 'Telegram Social Feed'));
+  const acts = el('div', 'acts');
+  const search = btn(null, null, () => go('#/explore'), 'Search'); search.appendChild(iconEl('search'));
+  const bell = btn(null, null, () => go('#/notifications'), 'Notifications'); bell.appendChild(iconEl('bell'));
+  if (prefs.notifications && state.unreadNotifs > 0)
+    bell.appendChild(el('span', 'nbadge', state.unreadNotifs > 99 ? '99+' : String(state.unreadNotifs)));
+  const set = btn(null, null, () => go('#/settings'), 'Settings'); set.appendChild(iconEl('settings'));
+  acts.append(search, bell, set);
+  hd.append(logo, brand, acts);
+  return hd;
+}
+async function renderFeed() {
+  const scr = screenEl('home');
+  scr.appendChild(feedHeader());
+  const tabs = el('nav', 'tabs');
+  [['foryou', 'For You'], ['following', 'Following'], ['trending', 'Trending'], ['videos', 'Videos']].forEach(([key, label]) => {
+    const b = btn(state.feedTab === key ? 'on' : '', label, () => {
+      if (key === 'videos') { state.pendingVideos = null; go('#/videos'); return; }
+      state.feedTab = key; haptic('light'); renderFeed();
+    });
+    tabs.appendChild(b);
+  });
+  scr.appendChild(tabs);
+  const popsSec = el('section', 'pops');
+  popsSec.appendChild(el('h3', null, 'Pops'));
+  const popRow = el('div', 'poprow');
+  popsSec.appendChild(popRow);
+  scr.appendChild(popsSec);
+  const list = el('div'); list.id = 'feedList';
+  list.appendChild(skeletonPosts(2));
+  scr.appendChild(list);
+  setScreen(scr, 'feed');
+  loadPops(popRow);
+
+  state.feedItems = []; state.feedCursor = null; state.feedDone = false;
+  try {
+    const data = await api('/api/feed?tab=' + state.feedTab + '&limit=20');
+    if (state.route !== 'feed') return;
+    state.feedItems = listOf(data).map(normItem).filter(Boolean);
+    state.feedCursor = data && data.nextCursor ? data.nextCursor : null;
+    state.feedDone = !state.feedCursor;
+    paintFeed(list);
+    if (state.feedTab === 'foryou') loadStrip(list);
+  } catch (err) {
+    if (state.route !== 'feed') return;
+    list.innerHTML = '';
+    list.appendChild(errorState(err.message, renderFeed));
+  }
+}
+function paintFeed(list) {
+  list.innerHTML = '';
+  if (!state.feedItems.length) {
+    const msgs = {
+      foryou: ['Your feed is quiet', 'Abhi yahan kuch nahi hai. Pehla Pop tum post karo, ya Explore se logon ko follow karo.'],
+      following: ['No posts from people you follow', 'Jinhe follow karoge, unke posts yahan aayenge. Explore se shuru karo.'],
+      trending: ['Nothing trending yet', 'Jaise hi posts par activity badhegi, trending yahan dikhega.']
+    };
+    const m = msgs[state.feedTab] || msgs.foryou;
+    list.appendChild(emptyState('compass', m[0], m[1], 'Find people to follow', () => go('#/explore')));
+    return;
+  }
+  state.feedItems.forEach((item, i) => {
+    list.appendChild(postCard(item, { onDeleted: () => {
+      state.feedItems = state.feedItems.filter(x => x.id !== item.id);
+      paintFeed(list);
+    } }));
+    if (i === 1 && state.stripShorts.length) list.appendChild(shortsStrip(state.stripShorts));
+  });
+  if (state.stripShorts.length && state.feedItems.length <= 2) list.appendChild(shortsStrip(state.stripShorts));
+  if (!state.feedDone) {
+    const more = btn('btn-ghost loadmore', 'Load more', async () => {
+      more.disabled = true; more.textContent = 'Loading…';
+      try {
+        const data = await api('/api/feed?tab=' + state.feedTab + '&limit=20&cursor=' + encodeURIComponent(state.feedCursor));
+        const items = listOf(data).map(normItem).filter(Boolean);
+        state.feedItems = state.feedItems.concat(items);
+        state.feedCursor = data && data.nextCursor ? data.nextCursor : null;
+        state.feedDone = !state.feedCursor;
+        paintFeed(list);
+      } catch (err) { toast(err.message, true); more.disabled = false; more.textContent = 'Load more'; }
+    });
+    list.appendChild(more);
+  }
+}
+async function loadStrip(list) {
+  try {
+    const data = await api('/api/feed?tab=videos&limit=10');
+    state.stripShorts = listOf(data).map(normItem).filter(Boolean);
+    if (state.route === 'feed' && state.stripShorts.length) paintFeed(list);
+  } catch (e) { state.stripShorts = []; }
+}
+function shortsStrip(shorts) {
+  const sec = el('section', 'strip');
+  sec.appendChild(el('h3', null, 'Shorts for you'));
+  const row = el('div', 'striprow');
+  shorts.forEach(item => {
+    const card = btn('scard', null, () => {
+      state.pendingVideos = { items: shorts, startId: item.id };
+      go('#/videos');
+    }, 'Open Short');
+    const url = mediaUrl(item.mediaUrl);
+    if (url) {
+      const v = document.createElement('video');
+      v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
+      card.appendChild(v);
+    } else {
+      const no = el('div', 'noimg'); no.appendChild(iconEl('video')); card.appendChild(no);
+    }
+    const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
+    card.appendChild(vw);
+    if (item.text) card.appendChild(el('span', 'cap', item.text.slice(0, 60)));
+    row.appendChild(card);
+  });
+  sec.appendChild(row);
+  return sec;
+}
+
+/* ---------- Videos / Shorts (full-screen vertical snap) ---------- */
+async function renderVideos() {
+  const scr = screenEl('videos');
+  const top = el('div', 'vtop');
+  const folBtn = btn('', 'Following', () => loadVideos('following'));
+  const fyBtn = btn('on', 'For You', () => loadVideos('foryou'));
+  const sp = el('span', 'sp');
+  const search = btn('icbtn', null, () => go('#/explore'), 'Search'); search.appendChild(iconEl('search'));
+  top.append(folBtn, fyBtn, sp, search);
+  const feed = el('div', 'vfeed');
+  feed.appendChild(el('div', 'spinner'));
+  scr.append(top, feed);
+  setScreen(scr, '');
+
+  let cursor = null, loadingMore = false, mode = 'foryou';
+  async function loadVideos(m) {
+    mode = m;
+    folBtn.className = m === 'following' ? 'on' : '';
+    fyBtn.className = m === 'foryou' ? 'on' : '';
+    feed.innerHTML = ''; feed.appendChild(el('div', 'spinner'));
+    try {
+      let items;
+      if (m === 'foryou' && state.pendingVideos && state.pendingVideos.items.length) {
+        items = state.pendingVideos.items;
+        cursor = null;
+      } else {
+        const data = await api('/api/feed?tab=' + (m === 'following' ? 'following' : 'videos') + '&limit=10');
+        items = listOf(data).map(normItem).filter(Boolean);
+        if (m === 'following') items = items.filter(i => i.type === 'short');
+        cursor = data && data.nextCursor ? data.nextCursor : null;
+      }
+      if (state.route !== 'videos') return;
+      paintVideos(items);
+    } catch (err) {
+      if (state.route !== 'videos') return;
+      feed.innerHTML = '';
+      const box = errorState(err.message, () => loadVideos(m));
+      box.style.paddingTop = '40dvh';
+      feed.appendChild(box);
+    }
+  }
+  function paintVideos(items) {
+    feed.innerHTML = '';
+    if (!items.length) {
+      const box = emptyState('video', 'No Shorts yet',
+        mode === 'following' ? 'Jinhe follow karte ho, unke Shorts yahan aayenge.' : 'Pehla Short tum upload karo — Create se.',
+        'Upload a Short', () => { state.createMode = 'short'; go('#/create'); });
+      box.style.paddingTop = '34dvh';
+      feed.appendChild(box);
+      return;
+    }
+    items.forEach(item => feed.appendChild(videoItem(item)));
+    const startId = state.pendingVideos && state.pendingVideos.startId;
+    state.pendingVideos = null;
+    if (startId) {
+      const target = feed.querySelector('[data-vid="' + CSS.escape(String(startId)) + '"]');
+      if (target) target.scrollIntoView();
+    }
+    observeVideos(feed);
+    feed.onscroll = async () => {
+      if (!cursor || loadingMore) return;
+      if (feed.scrollTop + feed.clientHeight * 2 < feed.scrollHeight) return;
+      loadingMore = true;
+      try {
+        const data = await api('/api/feed?tab=videos&limit=10&cursor=' + encodeURIComponent(cursor));
+        const more = listOf(data).map(normItem).filter(Boolean);
+        cursor = data && data.nextCursor ? data.nextCursor : null;
+        more.forEach(item => feed.appendChild(videoItem(item)));
+        observeVideos(feed);
+      } catch (e) { cursor = null; }
+      loadingMore = false;
+    };
+  }
+  loadVideos('foryou');
+}
+function videoItem(item) {
+  const wrap = el('div', 'vitem');
+  wrap.dataset.vid = item.id;
+  const url = mediaUrl(item.mediaUrl);
+  const v = document.createElement('video');
+  v.src = url; v.loop = true; v.muted = true; v.playsInline = true;
+  v.preload = prefs.dataSaver ? 'none' : 'metadata';
+  wrap.appendChild(v);
+  wrap.appendChild(el('div', 'shade'));
+  const playInd = el('div', 'playind'); playInd.appendChild(iconEl('play'));
+  wrap.appendChild(playInd);
+  v.addEventListener('click', () => {
+    if (v.paused) { v.muted = false; v.play().catch(() => {}); wrap.classList.remove('paused'); }
+    else { v.pause(); wrap.classList.add('paused'); }
+  });
+  const progTrack = el('div', 'prog-track');
+  const prog = el('div', 'prog');
+  v.addEventListener('timeupdate', () => {
+    if (v.duration) prog.style.width = (v.currentTime / v.duration * 100) + '%';
+  });
+  wrap.append(progTrack, prog);
+
+  const rail = el('div', 'rail');
+  const likeBtn = btn('r', null, () => { haptic('light'); toggleAction(item, 'like', paint); }, 'Like');
+  const cBtn = btn('r', null, () => openCommentsSheet(item), 'Comments');
+  const shareBtn = btn('r', null, () => shareItem(item), 'Share');
+  const saveBtn = btn('r', null, () => { haptic('light'); toggleAction(item, 'save', paint); }, 'Save');
+  const menuBtn = btn('r', null, () => itemMenu(item, () => wrap.remove()), 'More options');
+  function railBtn(b, icon, label) {
+    b.innerHTML = '';
+    const circ = el('div', 'circ'); circ.appendChild(iconEl(icon));
+    b.append(circ, el('b', null, label));
+  }
+  function paint() {
+    likeBtn.className = 'r' + (item.viewer.liked ? ' liked' : '');
+    railBtn(likeBtn, item.viewer.liked ? 'heartf' : 'heart', fmt(item.counts.likes));
+    railBtn(cBtn, 'comment', fmt(item.counts.comments));
+    railBtn(shareBtn, 'share', 'Share');
+    saveBtn.className = 'r' + (item.viewer.saved ? ' saved' : '');
+    railBtn(saveBtn, 'bookmark', 'Save');
+    railBtn(menuBtn, 'dots', '');
+  }
+  paint();
+  rail.append(likeBtn, cBtn, shareBtn, saveBtn, menuBtn);
+  wrap.appendChild(rail);
+
+  const cap = el('div', 'cap');
+  const uRow = el('div');
+  uRow.style.display = 'flex'; uRow.style.alignItems = 'center'; uRow.style.gap = '9px';
+  const uBtn = btn('u', null, () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)), 'Profile');
+  uBtn.append(avatar(item.author, '', 36), el('span', null, '@' + (item.author.username || item.author.displayName)));
+  if (item.author.verified) uBtn.appendChild(iconEl('verified'));
+  uRow.appendChild(uBtn);
+  if (!isMe(item.author)) uRow.appendChild(followButton(item.author, false));
+  cap.appendChild(uRow);
+  if (item.text) {
+    const p = el('p'); p.appendChild(richText(item.text)); cap.appendChild(p);
+  }
+  wrap.appendChild(cap);
+  wrap._video = v; wrap._item = item;
+  return wrap;
+}
+function observeVideos(feed) {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const v = en.target._video, item = en.target._item;
+      if (!v) return;
+      if (en.intersectionRatio >= 0.65) {
+        if (!prefs.dataSaver && !prefs.reducedMotion) v.play().catch(() => {});
+        en.target.classList.toggle('paused', v.paused);
+        if (item) markViewed(item);
+      } else {
+        v.pause();
+      }
+    });
+  }, { root: feed, threshold: [0, 0.65, 1] });
+  feed.querySelectorAll('.vitem').forEach(n => io.observe(n));
+  state.observers.push(io);
+}
+
+/* ---------- Comments ---------- */
+function commentRow(item, c, onRemoved) {
+  const author = normUser(c.author || c.user);
+  const row = el('div', 'comment');
+  const avBtn = btn(null, null, () => { closeSheet(); go('#/user/' + encodeURIComponent(author.username || author.id)); }, 'Profile');
+  avBtn.style.padding = '0';
+  avBtn.appendChild(avatar(author, 'av', 37));
+  const body = el('div', 'body');
+  const head = el('div');
+  head.appendChild(el('span', 'n', author.displayName));
+  if (c.createdAt) head.appendChild(el('span', 't', timeAgo(c.createdAt)));
+  const txt = el('div'); txt.appendChild(richText(c.text || ''));
+  body.append(head, txt);
+  if (isMe(author)) {
+    const cacts = el('div', 'cacts');
+    cacts.appendChild(btn('danger', 'Delete', () =>
+      confirmSheet('Comment delete kar dein?', 'Ye comment hamesha ke liye hat jayega.', 'Delete', async () => {
+        try {
+          await api('/api/comments/' + encodeURIComponent(c.id), { method: 'DELETE' });
+          item.counts.comments = Math.max(0, item.counts.comments - 1);
+          row.remove(); onRemoved && onRemoved();
+          toast('Comment delete ho gaya');
+        } catch (err) { toast(err.message, true); }
+      })));
+    body.appendChild(cacts);
+  }
+  const likeBtn = btn('lk' + (c.viewer && c.viewer.liked ? ' on' : ''), null, async () => {
+    haptic('light');
+    const was = !!(c.viewer && c.viewer.liked);
+    c.viewer = c.viewer || {}; c.viewer.liked = !was;
+    c.likes = Math.max(0, (c.likes || (c.counts && c.counts.likes) || 0) + (c.viewer.liked ? 1 : -1));
+    paintLike();
+    try {
+      const d = await api('/api/comments/' + encodeURIComponent(c.id) + '/like', { method: 'POST', body: {} });
+      if (d && typeof d.liked === 'boolean') c.viewer.liked = d.liked;
+      if (d && typeof d.likes === 'number') c.likes = d.likes;
+      if (d && d.counts && typeof d.counts.likes === 'number') c.likes = d.counts.likes;
+      paintLike();
+    } catch (err) {
+      c.viewer.liked = was;
+      c.likes = Math.max(0, c.likes + (was ? 1 : -1));
+      paintLike();
+      toast(err.message, true);
+    }
+  }, 'Like comment');
+  function paintLike() {
+    likeBtn.className = 'lk' + (c.viewer && c.viewer.liked ? ' on' : '');
+    likeBtn.innerHTML = '';
+    likeBtn.append(iconEl(c.viewer && c.viewer.liked ? 'heartf' : 'heart'),
+      el('b', null, fmt(c.likes != null ? c.likes : (c.counts && c.counts.likes) || 0)));
+  }
+  paintLike();
+  row.append(avBtn, body, likeBtn);
+  return row;
+}
+function commentsBlock(item) {
+  const wrap = el('div');
+  const list = el('div');
+  list.appendChild(el('div', 'spinner'));
+  const bar = el('div', 'composerbar');
+  const ta = document.createElement('textarea');
+  ta.id = 'commentText'; ta.rows = 1; ta.maxLength = 500;
+  ta.placeholder = 'Add a comment…';
+  ta.setAttribute('aria-label', 'Add a comment');
+  const send = btn('sendbtn', null, submit, 'Post comment');
+  send.appendChild(iconEl('share'));
+  bar.append(avatar(state.me, '', 38), ta, send);
+  wrap.append(list, bar);
+  async function load() {
+    try {
+      const data = await api(itemPath(item) + '/comments');
+      const comments = listOf(data);
+      list.innerHTML = '';
+      if (!comments.length) {
+        list.appendChild(emptyState('comment', 'No comments yet', 'Pehla comment tum karo.'));
+        return;
+      }
+      comments.forEach(c => list.appendChild(commentRow(item, c)));
+    } catch (err) {
+      list.innerHTML = '';
+      list.appendChild(errorState(err.message, load));
+    }
+  }
+  async function submit() {
+    const text = ta.value.trim();
+    if (!text) return;
+    send.disabled = true;
+    try {
+      const d = await api(itemPath(item) + '/comments', { method: 'POST', body: { text } });
+      ta.value = '';
+      item.counts.comments += 1;
+      cacheItem(item);
+      const empty = list.querySelector('.empty');
+      if (empty) empty.remove();
+      const c = (d && (d.comment || d)) || {};
+      if (c.id != null) list.appendChild(commentRow(item, c));
+      else load();
+      haptic('success');
+    } catch (err) { toast(err.message, true); }
+    send.disabled = false;
+  }
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+  load();
+  return wrap;
+}
+function openCommentsSheet(item) {
+  openSheet(sheet => {
+    sheet.appendChild(el('h3', null, 'Comments'));
+    sheet.appendChild(commentsBlock(item));
+  });
+}
+
+/* ---------- Post detail ---------- */
+async function renderPostDetail(id) {
+  const scr = screenEl('post');
+  scr.appendChild(subHeader('Post', '#/feed'));
+  let item = cachedItem(id);
+  if (!item) {
+    const loading = el('div', 'spinner');
+    scr.appendChild(loading);
+    setScreen(scr, 'feed');
+    try {
+      const data = await api('/api/posts/' + encodeURIComponent(id));
+      item = normItem(data.post || data.item || data);
+    } catch (err) {
+      if (state.route !== 'post') return;
+      loading.remove();
+      scr.appendChild(errorState(err.message || 'Ye post load nahi ho paya.', () => renderPostDetail(id)));
+      return;
+    }
+    if (state.route !== 'post') return;
+    loading.remove();
+  }
+  scr.appendChild(postCard(item, { detail: true, onDeleted: () => go('#/feed') }));
+  scr.appendChild(commentsBlock(item));
+  setScreen(scr, 'feed');
+  markViewed(item);
+}
+
+/* ---------- Create (post + Short) ---------- */
+function renderCreate() {
+  const scr = screenEl('create');
+  const hd = el('div', 'subhd');
+  const close = btn('ic', null, () => back('#/feed'), 'Close'); close.appendChild(iconEl('x'));
+  hd.append(close, el('h2', null, 'Create'));
+  scr.appendChild(hd);
+
+  const choices = el('div', 'choices');
+  const postChoice = btn('choice', null, () => setMode('post'));
+  postChoice.append(iconEl('comment'), el('b', null, 'Write a post'),
+    el('span', null, 'Text, photos and your take for the feed.'));
+  const shortChoice = btn('choice', null, () => setMode('short'));
+  shortChoice.append(iconEl('video'), el('b', null, 'Upload a Short'),
+    el('span', null, 'Vertical video, up to 60 seconds.'));
+  choices.append(postChoice, shortChoice);
+  scr.appendChild(choices);
+  const body = el('div');
+  scr.appendChild(body);
+  setScreen(scr, 'create');
+
+  let imageFile = null, videoFile = null, videoMeta = null, previewUrl = '';
+  function clearPreview() { if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; } }
+
+  function setMode(mode) {
+    state.createMode = mode;
+    postChoice.classList.toggle('on', mode === 'post');
+    shortChoice.classList.toggle('on', mode === 'short');
+    body.innerHTML = '';
+    if (mode === 'post') buildPost(); else buildShort();
+  }
+
+  function buildPost() {
+    const aud = el('div', 'audrow');
+    const pill = el('span', 'audpill'); pill.append(iconEl('globe'), el('span', null, 'Everyone can reply'));
+    const counter = el('span', 'charcount', '0 / 280');
+    aud.append(pill, counter);
+    const composer = el('div', 'composer');
+    composer.appendChild(avatar(state.me, 'av', 44));
+    const ta = document.createElement('textarea');
+    ta.maxLength = 280; ta.placeholder = "What's popping?";
+    ta.setAttribute('aria-label', 'Post text');
+    ta.addEventListener('input', () => {
+      counter.textContent = ta.value.length + ' / 280';
+      counter.classList.toggle('over', ta.value.length >= 280);
+      postBtn.disabled = !ta.value.trim() && !imageFile;
+    });
+    composer.appendChild(ta);
+    const previewBox = el('div');
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.className = 'sr-only';
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { toast('Photo 20 MB se badi hai.', true); return; }
+      imageFile = f; clearPreview(); previewUrl = URL.createObjectURL(f);
+      previewBox.innerHTML = '';
+      const pv = el('div', 'preview');
+      const img = el('img'); img.src = previewUrl; img.alt = 'Selected photo';
+      const rm = btn('rm', null, () => { imageFile = null; clearPreview(); previewBox.innerHTML = ''; postBtn.disabled = !ta.value.trim(); }, 'Remove photo');
+      rm.appendChild(iconEl('x'));
+      pv.append(img, rm);
+      previewBox.appendChild(pv);
+      postBtn.disabled = false;
+    });
+    const bar = el('div', 'cbar');
+    const imgBtn = btn(null, null, () => fileInput.click(), 'Add photo'); imgBtn.appendChild(iconEl('image'));
+    const popBtn = btn(null, null, () => $('#popFile').click(), 'Add a Pop'); popBtn.appendChild(iconEl('camera'));
+    const sp = el('span', 'sp');
+    const postBtn = btn('btn-grad', 'Post', submit);
+    postBtn.disabled = true;
+    bar.append(imgBtn, popBtn, sp, postBtn);
+    body.append(aud, composer, previewBox, fileInput, bar);
+    setTimeout(() => ta.focus(), 60);
+    async function submit() {
+      const text = ta.value.trim();
+      if (!text && !imageFile) return;
+      postBtn.disabled = true; postBtn.textContent = 'Posting…';
+      const form = new FormData();
+      form.append('text', text);
+      if (imageFile) form.append('image', imageFile);
+      try {
+        await api('/api/posts', { method: 'POST', form });
+        toast('Post lag gaya'); haptic('success');
+        clearPreview();
+        state.feedTab = 'foryou';
+        go('#/feed');
+      } catch (err) {
+        toast(err.message, true); haptic('error');
+        postBtn.disabled = false; postBtn.textContent = 'Post';
+      }
+    }
+  }
+
+  function buildShort() {
+    const captionWrap = el('div', 'composer');
+    captionWrap.appendChild(avatar(state.me, 'av', 44));
+    const ta = document.createElement('textarea');
+    ta.maxLength = 280; ta.placeholder = 'Short ke baare me kuch likho…';
+    ta.setAttribute('aria-label', 'Short caption');
+    ta.style.minHeight = '56px';
+    captionWrap.appendChild(ta);
+    const counterRow = el('div', 'audrow');
+    const counter = el('span', 'charcount', '0 / 280');
+    ta.addEventListener('input', () => { counter.textContent = ta.value.length + ' / 280'; });
+    counterRow.appendChild(counter);
+    const previewBox = el('div');
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file'; fileInput.accept = 'video/*'; fileInput.className = 'sr-only';
+    const uploadBox = btn('uploadbox', null, () => fileInput.click(), 'Choose a video');
+    uploadBox.append(iconEl('video'), el('b', null, 'Drop your Short here'),
+      el('span', null, 'MP4 or MOV · 60 sec max · 20 MB max · vertical 9:16 works best'));
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) {
+        toast('Video 20 MB se bada hai (' + (f.size / 1048576).toFixed(1) + ' MB). Chhota video chuno.', true);
+        fileInput.value = ''; return;
+      }
+      clearPreview(); previewUrl = URL.createObjectURL(f);
+      const probe = document.createElement('video');
+      probe.preload = 'metadata'; probe.src = previewUrl;
+      probe.addEventListener('loadedmetadata', () => {
+        const dur = probe.duration || 0;
+        if (dur > 60.5) {
+          toast('Short 60 second se lamba hai (' + Math.round(dur) + ' sec). Trim karke lao.', true);
+          videoFile = null; videoMeta = null; clearPreview();
+          previewBox.innerHTML = ''; uploadBox.style.display = '';
+          submitBtn.disabled = true; fileInput.value = '';
+          return;
+        }
+        videoFile = f;
+        videoMeta = { durationSeconds: Math.round(dur * 10) / 10, width: probe.videoWidth || 0, height: probe.videoHeight || 0 };
+        previewBox.innerHTML = '';
+        const pv = el('div', 'preview');
+        const v = document.createElement('video');
+        v.src = previewUrl; v.controls = true; v.playsInline = true; v.loop = true; v.muted = true;
+        const rm = btn('rm', null, () => {
+          videoFile = null; videoMeta = null; clearPreview();
+          previewBox.innerHTML = ''; uploadBox.style.display = '';
+          submitBtn.disabled = true; fileInput.value = '';
+        }, 'Remove video');
+        rm.appendChild(iconEl('x'));
+        const meta = el('span', 'meta',
+          Math.round(dur) + ' sec · ' + (f.size / 1048576).toFixed(1) + ' MB' +
+          (videoMeta.width ? ' · ' + videoMeta.width + '×' + videoMeta.height : ''));
+        pv.append(v, rm, meta);
+        previewBox.appendChild(pv);
+        uploadBox.style.display = 'none';
+        submitBtn.disabled = false;
+      });
+      probe.addEventListener('error', () => toast('Ye video file padhi nahi ja rahi. Dusri file try karo.', true));
+    });
+    const bar = el('div', 'cbar');
+    const sp = el('span', 'sp');
+    const submitBtn = btn('btn-grad', 'Upload Short', submit);
+    submitBtn.disabled = true;
+    bar.append(sp, submitBtn);
+    body.append(captionWrap, counterRow, previewBox, uploadBox, fileInput, bar);
+    async function submit() {
+      if (!videoFile || !videoMeta) return;
+      submitBtn.disabled = true; submitBtn.textContent = 'Uploading…';
+      const form = new FormData();
+      form.append('video', videoFile);
+      form.append('caption', ta.value.trim());
+      form.append('durationSeconds', String(videoMeta.durationSeconds));
+      form.append('width', String(videoMeta.width));
+      form.append('height', String(videoMeta.height));
+      try {
+        await api('/api/shorts', { method: 'POST', form });
+        toast('Short lag gaya'); haptic('success');
+        clearPreview();
+        state.pendingVideos = null;
+        go('#/videos');
+      } catch (err) {
+        toast(err.message, true); haptic('error');
+        submitBtn.disabled = false; submitBtn.textContent = 'Upload Short';
+      }
+    }
+  }
+  setMode(state.createMode === 'short' ? 'short' : 'post');
+}
+
+/* ---------- Explore ---------- */
+function userRow(user, subText) {
+  const row = el('div', 'row');
+  const main = btn(null, null, () => go('#/user/' + encodeURIComponent(user.username || user.id)), 'Open profile');
+  main.style.display = 'flex'; main.style.alignItems = 'center'; main.style.gap = '12px';
+  main.style.flex = '1'; main.style.minWidth = '0'; main.style.textAlign = 'left'; main.style.padding = '0'; main.style.color = 'var(--text)';
+  main.appendChild(avatar(user, 'av', 48));
+  const who = el('div', 'who');
+  const n = el('div', 'n');
+  n.appendChild(el('span', null, user.displayName));
+  if (user.verified) n.appendChild(iconEl('verified'));
+  who.append(n, el('div', 'u', subText || ('@' + (user.username || ''))));
+  main.appendChild(who);
+  row.append(main, followButton(user, true));
+  return row;
+}
+function renderExplore(initialQ) {
+  const scr = screenEl('search');
+  const hd = el('div', 'subhd');
+  hd.appendChild(el('h2', null, 'Explore'));
+  scr.appendChild(hd);
+  const searchBox = el('div', 'searchbox');
+  searchBox.appendChild(iconEl('search'));
+  const input = document.createElement('input');
+  input.type = 'search'; input.placeholder = 'Search people, Pops and Shorts';
+  input.setAttribute('aria-label', 'Search');
+  input.value = initialQ || '';
+  searchBox.appendChild(input);
+  scr.appendChild(searchBox);
+  const chips = el('div', 'chips');
+  scr.appendChild(chips);
+  const results = el('div');
+  results.appendChild(el('div', 'spinner'));
+  scr.appendChild(results);
+  setScreen(scr, 'explore');
+
+  let debounce = null, lastQ = null;
+  async function search(q) {
+    if (q === lastQ) return;
+    lastQ = q;
+    results.innerHTML = ''; results.appendChild(el('div', 'spinner'));
+    try {
+      const data = await api('/api/explore?q=' + encodeURIComponent(q));
+      if (state.route !== 'explore') return;
+      paint(data || {}, q);
+    } catch (err) {
+      if (state.route !== 'explore') return;
+      results.innerHTML = '';
+      results.appendChild(errorState(err.message, () => { lastQ = null; search(q); }));
+    }
+  }
+  function paint(data, q) {
+    results.innerHTML = '';
+    const users = (data.users || []).map(normUser);
+    const posts = (data.posts || []).map(normItem).filter(Boolean);
+    const shorts = (data.shorts || []).map(normItem).filter(Boolean);
+    const tags = (data.tags || []).map(t => typeof t === 'string'
+      ? { tag: t, count: null }
+      : { tag: t.tag || t.name || '', count: t.count != null ? t.count : (t.posts != null ? t.posts : null) })
+      .filter(t => t.tag);
+    if (!q) {
+      chips.innerHTML = '';
+      const all = btn('chip on', 'Trending', () => { input.value = ''; lastQ = null; search(''); });
+      chips.appendChild(all);
+      tags.slice(0, 8).forEach(t => {
+        chips.appendChild(btn('chip', t.tag.startsWith('#') ? t.tag : '#' + t.tag, () => {
+          input.value = t.tag; lastQ = null; search(t.tag);
+        }));
+      });
+      tags.forEach(t => {
+        const row = btn('trend', null, () => { input.value = t.tag; lastQ = null; search(t.tag); });
+        row.appendChild(el('div', 'k', 'Trending'));
+        row.appendChild(el('div', 'v', t.tag.startsWith('#') ? t.tag : '#' + t.tag));
+        if (t.count != null) row.appendChild(el('div', 'c', fmt(t.count) + ' mentions'));
+        results.appendChild(row);
+      });
+    }
+    if (users.length) {
+      results.appendChild(el('div', 'sect', 'People'));
+      users.forEach(u => results.appendChild(userRow(u)));
+    }
+    if (shorts.length) {
+      results.appendChild(el('div', 'sect', 'Shorts'));
+      const mosaic = el('div', 'mosaic');
+      shorts.forEach((item, i) => {
+        const g = btn('g' + (i === 0 && shorts.length > 4 ? ' big' : ''), null, () => {
+          state.pendingVideos = { items: shorts, startId: item.id };
+          go('#/videos');
+        }, 'Open Short');
+        const url = mediaUrl(item.mediaUrl);
+        if (url) {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
+          g.appendChild(v);
+        }
+        const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
+        g.appendChild(vw);
+        mosaic.appendChild(g);
+      });
+      results.appendChild(mosaic);
+    }
+    if (posts.length) {
+      results.appendChild(el('div', 'sect', 'Posts'));
+      posts.forEach(item => results.appendChild(postCard(item)));
+    }
+    if (!users.length && !posts.length && !shorts.length && !tags.length) {
+      results.appendChild(emptyState('search',
+        q ? 'Kuch nahi mila' : 'Explore khali hai',
+        q ? '"' + q + '" ke liye koi result nahi. Dusra shabd try karo.'
+          : 'Jaise hi log post karenge, trending aur Shorts yahan dikhenge.'));
+    }
+  }
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => search(input.value.trim()), 350);
+  });
+  search((initialQ || '').trim());
+}
+
+/* ---------- Notifications ---------- */
+async function renderNotifications() {
+  const scr = screenEl('notifications');
+  scr.appendChild(subHeader('Notifications', '#/feed'));
+  const list = el('div');
+  list.appendChild(el('div', 'spinner'));
+  scr.appendChild(list);
+  setScreen(scr, 'feed');
+  try {
+    const data = await api('/api/notifications');
+    if (state.route !== 'notifications') return;
+    const items = listOf(data);
+    list.innerHTML = '';
+    if (!items.length) {
+      list.appendChild(emptyState('bell', 'No notifications yet',
+        'Likes, follows aur comments ki khabar yahan aayegi.'));
+    } else {
+      items.forEach(n => list.appendChild(notifRow(n)));
+    }
+    if (items.some(n => !(n.isRead ?? n.read))) {
+      api('/api/notifications/read', { method: 'POST', body: {} })
+        .then(() => { state.unreadNotifs = 0; }).catch(() => {});
+    } else state.unreadNotifs = 0;
+  } catch (err) {
+    if (state.route !== 'notifications') return;
+    list.innerHTML = '';
+    list.appendChild(errorState(err.message, renderNotifications));
+  }
+}
+function notifRow(n) {
+  const actor = normUser(n.actor || n.user || n.from);
+  const targetType = n.targetType || (n.shortId ? 'short' : n.postId ? 'post' : '');
+  const targetId = n.targetId || n.shortId || n.postId || (n.post && n.post.id) || (n.short && n.short.id) || '';
+  const thing = targetType === 'short' ? 'Short' : 'post';
+  const verbs = {
+    like: 'liked your ' + thing + '.', comment: 'commented on your ' + thing + '.',
+    follow: 'started following you.', repost: 'reposted your ' + thing + '.',
+    message: 'sent you a message.'
+  };
+  const row = btn('notif' + ((n.isRead ?? n.read) ? '' : ' unread'), null, () => {
+    if (targetType === 'post' && targetId) go('#/post/' + encodeURIComponent(targetId));
+    else if (targetType === 'short' && targetId) {
+      api('/api/shorts/' + encodeURIComponent(targetId))
+        .then(data => {
+          const item = normItem(data.short || data.item || data);
+          state.pendingVideos = { items: [item], startId: item.id };
+          go('#/videos');
+        })
+        .catch(err => toast(err.message, true));
+    }
+    else if (actor.id || actor.username) go('#/user/' + encodeURIComponent(actor.username || actor.id));
+  });
+  row.appendChild(avatar(actor, 'av', 46));
+  const tx = el('div', 'tx');
+  const line = el('span');
+  line.appendChild(el('b', null, actor.displayName));
+  line.appendChild(document.createTextNode(' ' + (n.text || verbs[n.type] || 'interacted with you.')));
+  tx.appendChild(line);
+  if (n.createdAt) tx.appendChild(el('div', 't', timeAgo(n.createdAt)));
+  row.appendChild(tx);
+  const thumbUrl = mediaUrl(n.thumbUrl || n.mediaUrl || (n.post && n.post.mediaUrl) || (n.short && n.short.mediaUrl) || '');
+  if (thumbUrl && !/\.(mp4|mov|webm)(\?|$)/i.test(thumbUrl)) {
+    const img = el('img', 'thumb'); img.src = thumbUrl; img.alt = '';
+    img.addEventListener('error', () => img.remove());
+    row.appendChild(img);
+  }
+  return row;
+}
+
+/* ---------- Messages ---------- */
+async function renderMessages() {
+  const scr = screenEl('messages');
+  const hd = el('div', 'subhd');
+  hd.appendChild(el('h2', null, 'Messages'));
+  scr.appendChild(hd);
+  const searchBox = el('div', 'searchbox');
+  searchBox.appendChild(iconEl('search'));
+  const input = document.createElement('input');
+  input.type = 'search'; input.placeholder = 'Search messages';
+  input.setAttribute('aria-label', 'Search messages');
+  searchBox.appendChild(input);
+  scr.appendChild(searchBox);
+  const list = el('div');
+  list.appendChild(el('div', 'spinner'));
+  scr.appendChild(list);
+  setScreen(scr, 'messages');
+  let convs = [];
+  function paint() {
+    const q = input.value.trim().toLowerCase();
+    list.innerHTML = '';
+    const shown = convs.filter(c => !q ||
+      (c.user.displayName + ' ' + c.user.username).toLowerCase().includes(q));
+    if (!shown.length) {
+      list.appendChild(emptyState('msg', q ? 'Koi chat nahi mili' : 'No messages yet',
+        q ? 'Dusra naam try karo.' : 'Kisi ki profile se Message dabao, baat yahan shuru hogi.',
+        q ? null : 'Find people', q ? null : () => go('#/explore')));
+      return;
+    }
+    shown.forEach(c => {
+      const row = btn('row' + (c.unread > 0 ? ' unread' : ''), null,
+        () => go('#/chat/' + encodeURIComponent(c.user.id)));
+      row.appendChild(avatar(c.user, 'av', 48));
+      const who = el('div', 'who');
+      const n = el('div', 'n');
+      n.appendChild(el('span', null, c.user.displayName));
+      if (c.user.verified) n.appendChild(iconEl('verified'));
+      who.append(n, el('div', 'u', c.lastText || ''));
+      row.appendChild(who);
+      if (c.lastAt) row.appendChild(el('span', 'time', clockTime(c.lastAt)));
+      if (c.unread > 0) row.appendChild(el('span', 'badge', c.unread > 99 ? '99+' : String(c.unread)));
+      list.appendChild(row);
+    });
+  }
+  input.addEventListener('input', paint);
+  try {
+    const data = await api('/api/messages/conversations');
+    if (state.route !== 'messages') return;
+    convs = listOf(data, ['items', 'conversations']).map(c => {
+      const last = c.lastMessage || {};
+      return {
+        user: normUser(c.user || c.otherUser || c.participant),
+        lastText: typeof last === 'string' ? last : (last.text || c.lastText || ''),
+        lastAt: (typeof last === 'object' && last.createdAt) || c.updatedAt || c.lastAt || '',
+        unread: c.unreadCount || c.unread || 0
+      };
+    });
+    state.unreadMsgs = convs.reduce((a, c) => a + (c.unread || 0), 0);
+    paint();
+  } catch (err) {
+    if (state.route !== 'messages') return;
+    list.innerHTML = '';
+    list.appendChild(errorState(err.message, renderMessages));
+  }
+}
+async function renderChat(userId) {
+  const scr = screenEl('chat');
+  scr.style.paddingBottom = '0';
+  const wrap = el('div', 'chatwrap');
+  const head = el('div', 'chathead');
+  const backBtn = btn('ic', null, () => back('#/messages'), 'Back');
+  backBtn.style.color = 'var(--muted)'; backBtn.style.display = 'flex';
+  backBtn.appendChild(iconEl('chev'));
+  const whoBtn = btn('who', null, null, 'Profile');
+  whoBtn.append(el('div', 'n', '…'), el('div', 'u', ''));
+  head.append(backBtn, whoBtn);
+  const msgs = el('div', 'chatmsgs');
+  msgs.appendChild(el('div', 'spinner'));
+  const bar = el('div', 'chatbar');
+  const ta = document.createElement('textarea');
+  ta.rows = 1; ta.maxLength = 2000; ta.placeholder = 'Message…';
+  ta.setAttribute('aria-label', 'Message');
+  const send = btn('sendbtn', null, submit, 'Send message');
+  send.appendChild(iconEl('share'));
+  bar.append(ta, send);
+  wrap.append(head, msgs, bar);
+  scr.appendChild(wrap);
+  setScreen(scr, null);
+
+  let other = null;
+  function paintHead(user) {
+    other = user;
+    head.innerHTML = '';
+    head.appendChild(backBtn);
+    head.appendChild(avatar(user, '', 42));
+    const w = btn('who', null, () => go('#/user/' + encodeURIComponent(user.username || user.id)), 'Open profile');
+    const n = el('div', 'n');
+    n.appendChild(el('span', null, user.displayName));
+    if (user.verified) n.appendChild(iconEl('verified'));
+    w.append(n, el('div', 'u', user.username ? '@' + user.username : ''));
+    head.appendChild(w);
+    const menu = btn('ic', null, () => menuSheet(null, [
+      { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(user.username || user.id)) },
+      { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
+      { icon: 'block', label: 'Block', danger: true, fn: () =>
+        confirmSheet('Block kar dein?', 'Inke posts aur messages tumhe nahi dikhenge.', 'Block', async () => {
+          try {
+            await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
+            toast('Block ho gaya'); go('#/messages');
+          } catch (err) { toast(err.message, true); }
+        }) }
+    ]), 'More options');
+    menu.style.color = 'var(--muted)'; menu.style.display = 'flex';
+    menu.appendChild(iconEl('dots'));
+    head.appendChild(menu);
+  }
+  function bubble(m) {
+    const mine = m.senderId != null
+      ? String(m.senderId) === String(state.me.id)
+      : !!(m.mine || m.fromMe || (m.sender && String(m.sender.id) === String(state.me.id)));
+    const b = el('div', 'bubble ' + (mine ? 'me' : 'them'));
+    b.appendChild(document.createTextNode(m.text || ''));
+    if (m.createdAt) b.appendChild(el('span', 'bt', clockTime(m.createdAt)));
+    return b;
+  }
+  async function load(scroll) {
+    const data = await api('/api/messages/' + encodeURIComponent(userId));
+    if (state.route !== 'chat') return;
+    const user = normUser((data && (data.user || data.otherUser)) || { id: userId });
+    if (!other || other.id !== user.id) paintHead(user);
+    const items = listOf(data, ['items', 'messages']);
+    msgs.innerHTML = '';
+    if (!items.length) {
+      msgs.appendChild(emptyState('msg', 'Baat shuru karo', 'Pehla message bhejo — saamne wala yahin jawab dega.'));
+    } else items.forEach(m => msgs.appendChild(bubble(m)));
+    if (scroll !== false) msgs.scrollTop = msgs.scrollHeight;
+  }
+  async function submit() {
+    const text = ta.value.trim();
+    if (!text) return;
+    send.disabled = true;
+    try {
+      const d = await api('/api/messages/' + encodeURIComponent(userId), { method: 'POST', body: { text } });
+      ta.value = '';
+      const empty = msgs.querySelector('.empty');
+      if (empty) empty.remove();
+      const m = (d && (d.message || d)) || {};
+      msgs.appendChild(bubble(Object.assign(
+        { text, senderId: state.me.id, createdAt: new Date().toISOString() },
+        m.text ? m : {})));
+      msgs.scrollTop = msgs.scrollHeight;
+      haptic('light');
+    } catch (err) { toast(err.message, true); }
+    send.disabled = false;
+  }
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+  try { await load(); }
+  catch (err) {
+    if (state.route !== 'chat') return;
+    msgs.innerHTML = '';
+    msgs.appendChild(errorState(err.message, () => renderChat(userId)));
+    return;
+  }
+  state.chatTimer = setInterval(() => { if (state.route === 'chat') load(false).catch(() => {}); }, 20000);
+}
+
+/* ---------- Profile (own + other) ---------- */
+async function renderProfile(idOrUsername) {
+  const own = !idOrUsername;
+  const scr = screenEl('profile');
+  scr.appendChild(el('div', 'spinner'));
+  setScreen(scr, own ? 'profile' : '');
+  let data;
+  try {
+    data = own ? await api('/api/me')
+      : await api('/api/users/' + encodeURIComponent(idOrUsername));
+  } catch (err) {
+    if (!state.route.startsWith('profile') && state.route !== 'user') return;
+    scr.innerHTML = '';
+    scr.appendChild(subHeader('Profile', '#/feed'));
+    scr.appendChild(errorState(err.message, () => renderProfile(idOrUsername)));
+    return;
+  }
+  const rawUser = (data && (data.user || data)) || {};
+  const user = normUser(rawUser);
+  if (own) { state.me = user; }
+  const mine = isMe(user);
+  const posts = listOf(data, ['posts']).map(normItem).filter(Boolean);
+  const shorts = listOf(data, ['shorts']).map(normItem).filter(Boolean);
+  const pops = listOf(data, ['pops']);
+  scr.innerHTML = '';
+
+  if (!mine) scr.appendChild(subHeader(user.username ? '@' + user.username : 'Profile', '#/feed'));
+  const bannerWrap = el('div', 'bannerwrap');
+  const bannerUrl = mediaUrl(user.bannerUrl);
+  if (bannerUrl) {
+    const bi = el('img', 'banner'); bi.src = bannerUrl; bi.alt = '';
+    bi.addEventListener('error', () => bi.remove());
+    bannerWrap.appendChild(bi);
+  }
+  scr.appendChild(bannerWrap);
+  const pwrap = el('div', 'pwrap');
+  const prow = el('div', 'prow');
+  prow.appendChild(avatar(user, 'pava', 84));
+  const pbtns = el('div', 'pbtns');
+  if (mine) {
+    pbtns.appendChild(btn('btn-ghost', 'Settings', () => go('#/settings')));
+    pbtns.appendChild(btn('btn-grad', 'Edit profile', () => go('#/edit')));
+  } else {
+    pbtns.appendChild(btn('btn-ghost', 'Message', () => go('#/chat/' + encodeURIComponent(user.id))));
+    const fb = followButton(user, false);
+    fb.className = user.isFollowing ? 'btn-ghost' : 'btn-grad';
+    const origClick = fb.onclick;
+    fb.addEventListener('click', () => setTimeout(() => {
+      fb.className = user.isFollowing ? 'btn-ghost' : 'btn-grad';
+    }, 350));
+    pbtns.appendChild(fb);
+    const menu = btn('btn-ghost', null, () => menuSheet(null, [
+      { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
+      { icon: 'block', label: user.isBlocked ? 'Unblock' : 'Block', danger: true, fn: () =>
+        confirmSheet(user.isBlocked ? 'Unblock kar dein?' : 'Block kar dein?',
+          user.isBlocked ? 'Inke posts phir dikhne lagenge.' : 'Inke posts aur messages tumhe nahi dikhenge.',
+          user.isBlocked ? 'Unblock' : 'Block', async () => {
+            try {
+              const d = await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
+              user.isBlocked = d && typeof d.blocked === 'boolean' ? d.blocked : !user.isBlocked;
+              toast(user.isBlocked ? 'Block ho gaya' : 'Unblock ho gaya');
+              renderProfile(idOrUsername);
+            } catch (err) { toast(err.message, true); }
+          }) }
+    ]), 'More options');
+    menu.appendChild(iconEl('dots'));
+    menu.style.padding = '9px 12px';
+    pbtns.appendChild(menu);
+  }
+  prow.appendChild(pbtns);
+  pwrap.appendChild(prow);
+  const pname = el('div', 'pname');
+  pname.appendChild(el('span', null, user.displayName));
+  if (user.verified) pname.appendChild(iconEl('verified'));
+  pwrap.appendChild(pname);
+  if (user.username) pwrap.appendChild(el('div', 'puser', '@' + user.username));
+  if (user.bio) {
+    const bio = el('p', 'pbio'); bio.appendChild(richText(user.bio)); pwrap.appendChild(bio);
+  }
+  const stats = el('div', 'pstats');
+  const statBtn = (count, label, hash) => {
+    const b = btn(null, null, hash ? () => go(hash) : null);
+    b.append(el('b', null, fmt(count)), document.createTextNode(' ' + label));
+    return b;
+  };
+  const uid = encodeURIComponent(user.id || user.username);
+  stats.append(
+    statBtn(user.counts.following, 'Following', '#/people/' + uid + '/following'),
+    statBtn(user.counts.followers, 'Followers', '#/people/' + uid + '/followers'),
+    statBtn(user.counts.likes, 'Likes', null)
+  );
+  pwrap.appendChild(stats);
+  scr.appendChild(pwrap);
+
+  const ptabs = el('nav', 'ptabs');
+  const gridBox = el('div');
+  let activeTab = shorts.length ? 'shorts' : 'posts';
+  [['posts', 'Posts'], ['shorts', 'Shorts'], ['pops', 'Pops']].forEach(([key, label]) => {
+    const b = btn(key === activeTab ? 'on' : '', label, () => {
+      activeTab = key;
+      ptabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      paintGrid();
+    });
+    ptabs.appendChild(b);
+  });
+  scr.append(ptabs, gridBox);
+  function paintGrid() {
+    gridBox.innerHTML = '';
+    if (activeTab === 'posts') {
+      if (!posts.length) {
+        gridBox.appendChild(emptyState('comment', 'No posts yet',
+          mine ? 'Pehla post likho — feed me sabse upar aayega.' : 'Is user ne abhi tak koi post nahi kiya.',
+          mine ? 'Write a post' : null, mine ? () => { state.createMode = 'post'; go('#/create'); } : null));
+        return;
+      }
+      posts.forEach(item => gridBox.appendChild(postCard(item, {
+        hideFollow: true,
+        onDeleted: () => renderProfile(idOrUsername)
+      })));
+    } else if (activeTab === 'shorts') {
+      if (!shorts.length) {
+        gridBox.appendChild(emptyState('video', 'No Shorts yet',
+          mine ? '60 second tak ka vertical video upload karo.' : 'Is user ne abhi tak koi Short nahi dala.',
+          mine ? 'Upload a Short' : null, mine ? () => { state.createMode = 'short'; go('#/create'); } : null));
+        return;
+      }
+      const grid = el('div', 'grid');
+      shorts.forEach(item => {
+        const g = btn('g', null, () => {
+          state.pendingVideos = { items: shorts, startId: item.id };
+          go('#/videos');
+        }, 'Open Short');
+        const url = mediaUrl(item.mediaUrl);
+        if (url) {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.preload = prefs.dataSaver ? 'none' : 'metadata';
+          g.appendChild(v);
+        }
+        const vw = el('span', 'vw'); vw.append(iconEl('play'), el('span', null, fmt(item.counts.views)));
+        g.appendChild(vw);
+        grid.appendChild(g);
+      });
+      gridBox.appendChild(grid);
+    } else {
+      if (!pops.length) {
+        gridBox.appendChild(emptyState('camera', 'No Pops yet',
+          mine ? 'Feed ke upar My Pop se pehla Pop lagao.' : 'Is user ke Pops abhi nahi hain.'));
+        return;
+      }
+      const grid = el('div', 'grid');
+      pops.forEach((p, i) => {
+        const g = btn('g', null, () => {
+          state.pops = pops.map(x => ({
+            id: x.id, author: normUser(x.author || user),
+            mediaUrl: x.mediaUrl || '', mediaType: x.mediaType || '',
+            createdAt: x.createdAt || '', viewed: true
+          }));
+          openPopViewer(i);
+        }, 'View Pop');
+        const url = mediaUrl(p.mediaUrl || '');
+        if (url && (p.mediaType === 'video' || /\.(mp4|mov|webm)(\?|$)/i.test(url))) {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+          g.appendChild(v);
+        } else if (url) {
+          const img = el('img'); img.src = url; img.alt = ''; img.loading = 'lazy';
+          g.appendChild(img);
+        }
+        grid.appendChild(g);
+      });
+      gridBox.appendChild(grid);
+    }
+  }
+  paintGrid();
+  /* nav dobara lagao taaki apni DP fresh dikhe */
+  const oldNav = scr.querySelector('.nav');
+  if (oldNav) oldNav.remove();
+  scr.appendChild(bottomNav(mine && own ? 'profile' : ''));
+}
+async function renderPeople(userId, kind) {
+  const scr = screenEl('followers');
+  scr.appendChild(subHeader(kind === 'following' ? 'Following' : 'Followers', '#/profile'));
+  const tabs = el('nav', 'tabs');
+  [['followers', 'Followers'], ['following', 'Following']].forEach(([key, label]) => {
+    tabs.appendChild(btn(kind === key ? 'on' : '', label,
+      () => go('#/people/' + encodeURIComponent(userId) + '/' + key)));
+  });
+  scr.appendChild(tabs);
+  const searchBox = el('div', 'searchbox');
+  searchBox.style.marginTop = '14px';
+  searchBox.appendChild(iconEl('search'));
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.placeholder = kind === 'following' ? 'Search following' : 'Search followers';
+  input.setAttribute('aria-label', input.placeholder);
+  searchBox.appendChild(input);
+  scr.appendChild(searchBox);
+  const list = el('div');
+  list.appendChild(el('div', 'spinner'));
+  scr.appendChild(list);
+  setScreen(scr, 'profile');
+  let people = [];
+  function paint() {
+    const q = input.value.trim().toLowerCase();
+    list.innerHTML = '';
+    const shown = people.filter(u => !q || (u.displayName + ' ' + u.username).toLowerCase().includes(q));
+    if (!shown.length) {
+      list.appendChild(emptyState('user',
+        q ? 'Koi nahi mila' : (kind === 'following' ? 'Not following anyone yet' : 'No followers yet'),
+        q ? 'Dusra naam try karo.' : 'Explore se logon ko dhoondo aur follow karo.',
+        q ? null : 'Explore', q ? null : () => go('#/explore')));
+      return;
+    }
+    shown.forEach(u => list.appendChild(userRow(u)));
+  }
+  input.addEventListener('input', paint);
+  try {
+    const data = await api('/api/users/' + encodeURIComponent(userId) + '/' + kind);
+    if (state.route !== 'people') return;
+    people = listOf(data, ['items', 'users']).map(x => normUser(x.user || x));
+    paint();
+  } catch (err) {
+    if (state.route !== 'people') return;
+    list.innerHTML = '';
+    list.appendChild(errorState(err.message, () => renderPeople(userId, kind)));
+  }
+}
+function renderEditProfile() {
+  const me = state.me || normUser(null);
+  const scr = screenEl('edit');
+  scr.appendChild(subHeader('Edit profile', '#/profile'));
+  const form = el('div');
+  form.style.padding = '8px 16px 20px';
+  const mkField = (label, value, max, hint, multiline) => {
+    const f = el('div', 'field');
+    f.appendChild(el('label', null, label));
+    const input = multiline ? document.createElement('textarea') : document.createElement('input');
+    if (!multiline) input.type = 'text';
+    if (multiline) input.rows = 3;
+    input.value = value || '';
+    input.maxLength = max;
+    f.appendChild(input);
+    if (hint) f.appendChild(el('div', 'hint', hint));
+    form.appendChild(f);
+    return input;
+  };
+  const nameIn = mkField('Display name', me.displayName, 50);
+  const userIn = mkField('Username', me.username, 32, 'Sirf letters, numbers aur underscore. Agar username taken hua to save nahi hoga.');
+  const bioIn = mkField('Bio', me.bio, 160, '', true);
+  const row = el('div', 'btnrow');
+  row.appendChild(btn('btn-ghost', 'Cancel', () => back('#/profile')));
+  const save = btn('btn-grad', 'Save', async () => {
+    const displayName = nameIn.value.trim();
+    const username = userIn.value.trim().replace(/^@/, '');
+    const bio = bioIn.value.trim();
+    if (!displayName) { toast('Display name khali nahi ho sakta.', true); return; }
+    if (username && !/^[A-Za-z0-9_]{3,32}$/.test(username)) {
+      toast('Username 3–32 characters: letters, numbers, underscore.', true); return;
+    }
+    save.disabled = true; save.textContent = 'Saving…';
+    try {
+      const d = await api('/api/me', { method: 'PATCH', body: { displayName, username, bio } });
+      state.me = normUser((d && (d.user || d)) || Object.assign({}, me, { displayName, username, bio }));
+      toast('Profile save ho gaya'); haptic('success');
+      go('#/profile');
+    } catch (err) {
+      toast(err.message, true);
+      save.disabled = false; save.textContent = 'Save';
+    }
+  });
+  row.appendChild(save);
+  form.appendChild(row);
+  scr.appendChild(form);
+  setScreen(scr, 'profile');
+}
+
+/* ---------- Settings / About / Privacy ---------- */
+function switchRow(icon, title, sub, isOn, onToggle) {
+  const row = el('div', 'setrow');
+  const sic = el('div', 'sic'); sic.appendChild(iconEl(icon));
+  const st = el('div', 'st');
+  st.append(el('b', null, title), el('span', null, sub));
+  const sw = btn('switch' + (isOn ? ' on' : ''), null, () => {
+    const now = !sw.classList.contains('on');
+    sw.classList.toggle('on', now);
+    haptic('light');
+    onToggle(now);
+  }, title);
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-checked', String(!!isOn));
+  row.append(sic, st, sw);
+  return row;
+}
+function linkRow(icon, title, sub, onClick, danger) {
+  const row = btn('setrow' + (danger ? ' danger' : ''), null, onClick);
+  const sic = el('div', 'sic'); sic.appendChild(iconEl(icon));
+  const st = el('div', 'st');
+  st.append(el('b', null, title), el('span', null, sub));
+  const chev = el('span', 'chev-r'); chev.appendChild(iconEl('chevr'));
+  row.append(sic, st, chev);
+  return row;
+}
+function renderSettings() {
+  const me = state.me || normUser(null);
+  const scr = screenEl('settings');
+  scr.appendChild(subHeader('Settings', '#/profile'));
+  const meRow = btn('row', null, () => go('#/edit'));
+  meRow.style.padding = '14px 16px';
+  meRow.appendChild(avatar(me, 'av', 48));
+  const who = el('div', 'who');
+  const n = el('div', 'n');
+  n.appendChild(el('span', null, me.displayName));
+  if (me.verified) n.appendChild(iconEl('verified'));
+  who.append(n, el('div', 'u', '@' + (me.username || '') + ' · Telegram account linked'));
+  const chev = el('span', 'chev-r'); chev.style.color = 'var(--muted)'; chev.appendChild(iconEl('chevr'));
+  meRow.append(who, chev);
+  scr.appendChild(meRow);
+
+  scr.appendChild(el('div', 'sect', 'Appearance'));
+  scr.appendChild(switchRow('moon', 'Dark mode', 'Easy on the eyes, TelePop navy',
+    !document.body.classList.contains('light'),
+    on => { prefs.theme = on ? 'dark' : 'light'; savePrefs(); applyPrefs(); }));
+  scr.appendChild(switchRow('bell', 'Notifications', 'Likes, follows and mentions ka badge',
+    prefs.notifications,
+    on => { prefs.notifications = on; savePrefs(); }));
+  scr.appendChild(el('div', 'sect', 'Preferences'));
+  scr.appendChild(switchRow('zap', 'Reduced motion', 'Animation kam, Shorts khud nahi chalenge',
+    prefs.reducedMotion,
+    on => { prefs.reducedMotion = on; savePrefs(); applyPrefs(); }));
+  scr.appendChild(switchRow('video', 'Data saver', 'Shorts pehle se load nahi honge, tap par chalenge',
+    prefs.dataSaver,
+    on => { prefs.dataSaver = on; savePrefs(); }));
+  scr.appendChild(linkRow('pencil', 'Edit profile', 'Naam, username aur bio badlo', () => go('#/edit')));
+  scr.appendChild(linkRow('shield', 'Privacy', 'Tumhara data kaise rakha jata hai', () => go('#/privacy')));
+  scr.appendChild(linkRow('info', 'About TelePop', 'Version aur TelePop kya hai', () => go('#/about')));
+  if (tg && tg.close) {
+    scr.appendChild(linkRow('x', 'Close TelePop', '@' + (me.username || ''), () => tg.close(), true));
+  }
+  scr.appendChild(el('div', 'ver', 'TelePop · Telegram Social Feed'));
+  setScreen(scr, 'profile');
+}
+function renderAbout(kind) {
+  const scr = screenEl('about');
+  scr.appendChild(subHeader(kind === 'privacy' ? 'Privacy' : 'About TelePop', '#/settings'));
+  const box = el('div', 'abouttxt');
+  const add = (h, p) => { if (h) box.appendChild(el('h3', null, h)); box.appendChild(el('p', null, p)); };
+  if (kind === 'privacy') {
+    add('', 'TelePop tumhare Telegram account se chalta hai. Alag password nahi banta, aur tumhara Telegram password TelePop ko kabhi nahi milta.');
+    add('Kya save hota hai', 'Tumhara naam, username, profile photo, aur jo posts, Shorts, Pops, comments aur messages tum TelePop par bhejte ho — bas wahi jo app chalane ke liye chahiye.');
+    add('Kya nahi hota', 'Tumhara data becha nahi jata. Dusre users ko sirf wahi dikhta hai jo tum public post karte ho. Messages sirf tumhe aur saamne wale ko dikhte hain.');
+    add('Control tumhare haath me', 'Apna post, Short ya comment kabhi bhi delete kar sakte ho. Kisi ko bhi block ya report kar sakte ho — report dusre user ko nahi dikhti.');
+    add('Sawal ho to', 'Report wala raasta har post aur profile par hai. Wahi sabse tez tareeka hai team tak baat pahunchane ka.');
+  } else {
+    add('', 'TelePop Telegram ke andar ka social feed hai — posts, Shorts, Pops, followers aur messages, bina Telegram chhode.');
+    add('Kaise chalta hai', 'For You, Following aur Trending tabs me feed milta hai. Videos tab me full-screen Shorts. Pops din bhar ke chhote pal hain jo feed ke upar dikhte hain.');
+    add('Niyam seedhe hain', 'Apna asal content dalo. Spam, gaali-galoch, dhokha aur dusron ka content apna keh kar dalna mana hai. Aisi cheez report karo — team dekhegi.');
+    add('Version', 'TelePop Phase 1. Kuch gadbad dikhe to post ya profile ke menu se report kar do.');
+  }
+  scr.appendChild(box);
+  setScreen(scr, 'profile');
+}
+
+/* ---------- Router ---------- */
+const ROOT_ROUTES = ['feed', 'explore', 'create', 'messages', 'profile', 'videos'];
+function go(hash) {
+  if (location.hash === hash) { route(); return; }
+  location.hash = hash;
+}
+function back(fallback) {
+  if (state.navStack.length > 1) history.back();
+  else go(fallback || '#/feed');
+}
+function parseHash() {
+  const raw = (location.hash || '#/feed').replace(/^#\/?/, '');
+  const [pathPart, queryPart] = raw.split('?');
+  return { parts: pathPart.split('/').filter(Boolean), query: new URLSearchParams(queryPart || '') };
+}
+function route() {
+  if (!state.me) return;
+  closeSheet(); closePopViewer();
+  const { parts, query } = parseHash();
+  const name = parts[0] || 'feed';
+  state.route = name;
+  state.navStack.push(location.hash);
+  if (state.navStack.length > 40) state.navStack.shift();
+  const isRoot = ROOT_ROUTES.includes(name);
+  if (tg && tg.BackButton) {
+    try {
+      if (isRoot) tg.BackButton.hide();
+      else { tg.BackButton.show(); }
+    } catch (e) {}
+  }
+  switch (name) {
+    case 'feed': renderFeed(); break;
+    case 'videos': renderVideos(); break;
+    case 'create': renderCreate(); break;
+    case 'explore': renderExplore(query.get('q') || ''); break;
+    case 'messages': renderMessages(); break;
+    case 'chat': renderChat(decodeURIComponent(parts[1] || '')); break;
+    case 'profile': renderProfile(null); break;
+    case 'user': state.route = 'user'; renderProfile(decodeURIComponent(parts[1] || '')); break;
+    case 'post': renderPostDetail(decodeURIComponent(parts[1] || '')); break;
+    case 'people': renderPeople(decodeURIComponent(parts[1] || ''), parts[2] === 'following' ? 'following' : 'followers'); break;
+    case 'notifications': renderNotifications(); break;
+    case 'settings': renderSettings(); break;
+    case 'edit': renderEditProfile(); break;
+    case 'about': renderAbout('about'); break;
+    case 'privacy': renderAbout('privacy'); break;
+    default: state.route = 'feed'; renderFeed();
+  }
+}
+
+/* ---------- Splash / gate / auth ---------- */
+function showSplash(msg) {
+  const scr = el('section', 'screen on'); scr.id = 'splash';
+  const big = el('div', 'biglogo');
+  const img = el('img'); img.src = 'logo.svg'; img.alt = 'TelePop';
+  img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+  big.appendChild(img);
+  const h1 = el('h1');
+  h1.append(document.createTextNode('Tele'), el('span', 'pop', 'Pop'));
+  scr.append(big, h1, el('p', null, msg || 'The feed Telegram was missing.'));
+  const dots = el('div', 'load-dots');
+  dots.append(el('i'), el('i'), el('i'));
+  scr.appendChild(dots);
+  app.innerHTML = '';
+  app.appendChild(scr);
+}
+function showGate(title, text, retryLabel, retryFn) {
+  const scr = el('section', 'screen on'); scr.id = 'splash';
+  const big = el('div', 'biglogo');
+  const img = el('img'); img.src = 'logo.svg'; img.alt = 'TelePop';
+  img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+  big.appendChild(img);
+  const h1 = el('h1');
+  h1.append(document.createTextNode('Tele'), el('span', 'pop', 'Pop'));
+  scr.append(big, h1, el('p', 'gatemsg', text));
+  scr.querySelector('p').style.fontWeight = '600';
+  scr.querySelector('p').style.color = 'var(--text)';
+  if (title) {
+    const t = el('p', 'gatemsg', title);
+    scr.insertBefore(t, scr.querySelector('p'));
+  }
+  if (retryLabel) scr.appendChild(btn('btn-grad gatebtn', retryLabel, retryFn || (() => location.reload())));
+  app.innerHTML = '';
+  app.appendChild(scr);
+}
+function paintBadges() {
+  const paint = (button, count) => {
+    if (!button) return;
+    const old = button.querySelector('.nbadge');
+    if (old) old.remove();
+    if (count > 0) button.appendChild(el('span', 'nbadge', count > 99 ? '99+' : String(count)));
+  };
+  paint(document.querySelector('button[aria-label="Notifications"]'),
+    prefs.notifications ? state.unreadNotifs : 0);
+  paint(document.querySelector('.nav button[aria-label="Messages"]'), state.unreadMsgs);
+}
+async function refreshBadges() {
+  try {
+    if (prefs.notifications) {
+      const data = await api('/api/notifications');
+      state.unreadNotifs = data.unreadCount != null
+        ? data.unreadCount
+        : listOf(data).filter(n => !(n.isRead ?? n.read)).length;
+    }
+  } catch (e) {}
+  try {
+    const data = await api('/api/messages/conversations');
+    state.unreadMsgs = listOf(data, ['items', 'conversations'])
+      .reduce((a, c) => a + (c.unreadCount || c.unread || 0), 0);
+  } catch (e) {}
+}
+async function boot() {
+  applyPrefs();
+  if (tg) {
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
+    if (tg.BackButton && tg.BackButton.onClick) {
+      try { tg.BackButton.onClick(() => back('#/feed')); } catch (e) {}
+    }
+    if (tg.onEvent) {
+      try { tg.onEvent('themeChanged', () => { if (!prefs.theme) applyPrefs(); }); } catch (e) {}
+    }
+  }
+  showSplash();
+  state.initData = resolveInitData();
+  if (!state.initData) {
+    showGate('Open in Telegram',
+      'TelePop Telegram ke andar chalta hai. Telegram me TelePop bot kholo aur wahan se app launch karo — tumhara account khud jud jayega, password nahi lagega.',
+      'Phir try karo', () => location.reload());
+    return;
+  }
+  try {
+    const data = await api('/api/auth/telegram', { method: 'POST', body: { initData: state.initData } });
+    state.me = normUser((data && (data.user || data)) || null);
+    if (!state.me.id && !state.me.username) {
+      const meData = await api('/api/me');
+      state.me = normUser((meData && (meData.user || meData)) || null);
+    }
+  } catch (err) {
+    showGate('Connection nahi ho paya', err.message, 'Retry', boot);
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  if (!location.hash) history.replaceState(null, '', '#/feed');
+  route();
+  refreshBadges().then(paintBadges);
+}
+
+/* ---------- global wiring ---------- */
+$('#popFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  uploadPop(f);
+});
+function paintOffline() { $('#offbar').classList.toggle('show', !navigator.onLine); }
+window.addEventListener('online', () => { paintOffline(); toast('Wapas online ho'); });
+window.addEventListener('offline', paintOffline);
+paintOffline();
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSheet(); closePopViewer(); }
+});
+boot();
