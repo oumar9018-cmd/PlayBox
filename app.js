@@ -2397,17 +2397,34 @@ function renderEditProfile() {
   form.appendChild(bannerField);
 
   const nameIn = mkField('Display name', me.displayName, 50);
-  const userIn = mkField('Username', me.username, 32, 'Letters, numbers and underscores only. If the username is taken, it will not save.');
+  // Usernames are lowercase-only: capitals fold to small letters as the user
+  // types and a leading @ is stripped, so there is never a fight with the
+  // keyboard. Availability is checked live (debounced) while typing.
+  const normalizeUsernameInput = v => String(v || '').replace(/^@+/, '').toLowerCase();
+  const currentUsername = normalizeUsernameInput(me.username);
+  const userIn = mkField('Username', currentUsername, 32,
+    'Lowercase letters, numbers and underscores only.');
+  userIn.setAttribute('autocapitalize', 'none');
+  userIn.setAttribute('autocomplete', 'username');
+  userIn.setAttribute('spellcheck', 'false');
+  const usernameStatus = el('div', 'username-status');
+  usernameStatus.setAttribute('aria-live', 'polite');
+  userIn.parentElement.appendChild(usernameStatus);
   const bioIn = mkField('Bio', me.bio, 160, '', true);
   const row = el('div', 'btnrow');
   row.appendChild(btn('btn-ghost', 'Cancel', () => back('#/profile')));
+  // 'current' | 'checking' | 'available' | 'taken' | 'invalid' | 'error'
+  let usernameState = 'current';
   const save = btn('btn-grad', 'Save', async () => {
     const displayName = nameIn.value.trim();
-    const username = userIn.value.trim().replace(/^@/, '');
+    const username = normalizeUsernameInput(userIn.value.trim());
     const bio = bioIn.value.trim();
     if (!displayName) { toast('Display name cannot be empty.', true); return; }
-    if (username && !/^[A-Za-z0-9_]{3,32}$/.test(username)) {
-      toast('Username 3–32 characters: letters, numbers, underscore.', true); return;
+    if (!/^[a-z0-9_]{3,32}$/.test(username)) {
+      toast('Username must be 3-32 characters: lowercase letters, numbers and underscores only.', true); return;
+    }
+    if (username !== currentUsername && usernameState !== 'available') {
+      toast(usernameStatus.textContent || 'Please choose an available username.', true); return;
     }
     save.disabled = true; save.textContent = 'Saving…';
     try {
@@ -2421,6 +2438,60 @@ function renderEditProfile() {
     }
   });
   row.appendChild(save);
+
+  // Live username availability. Every keystroke bumps the sequence number,
+  // so a slow answer for an older value can never overwrite a newer one.
+  let usernameTimer = null;
+  let usernameSeq = 0;
+  function setUsernameStatus(state, text) {
+    usernameState = state;
+    usernameStatus.textContent = text || '';
+    usernameStatus.className = 'username-status' +
+      (state === 'available' ? ' ok' :
+        state === 'taken' || state === 'invalid' || state === 'error' ? ' err' :
+        state === 'checking' ? ' checking' : '');
+    // Save stays off while a changed username is taken, invalid, still
+    // being checked, or could not be checked. The user's own current
+    // username never blocks saving.
+    save.disabled = !(state === 'current' || state === 'available');
+  }
+  userIn.addEventListener('input', () => {
+    const raw = userIn.value;
+    const folded = normalizeUsernameInput(raw);
+    if (folded !== raw) {
+      const pos = userIn.selectionStart;
+      userIn.value = folded;
+      if (pos != null) {
+        const next = Math.max(0, pos - (raw.length - folded.length));
+        try { userIn.setSelectionRange(next, next); } catch (e) {}
+      }
+    }
+    const value = folded.trim();
+    const seq = ++usernameSeq;
+    clearTimeout(usernameTimer);
+    if (value === currentUsername) { setUsernameStatus('current', ''); return; }
+    if (!value) { setUsernameStatus('invalid', 'Username is required.'); return; }
+    if (!/^[a-z0-9_]{3,32}$/.test(value)) {
+      setUsernameStatus('invalid',
+        'Username must be 3-32 characters: lowercase letters, numbers and underscores only.');
+      return;
+    }
+    setUsernameStatus('checking', 'Checking availability…');
+    usernameTimer = setTimeout(async () => {
+      try {
+        const d = await api('/api/username-available?username=' + encodeURIComponent(value));
+        if (seq !== usernameSeq || normalizeUsernameInput(userIn.value.trim()) !== value) return;
+        if (d && d.available) setUsernameStatus('available', 'Username is available');
+        else if (d && d.reasonCode === 'taken') setUsernameStatus('taken', 'Username is taken');
+        else setUsernameStatus('invalid', (d && d.reason) ||
+          'Username must be 3-32 characters: lowercase letters, numbers and underscores only.');
+      } catch (err) {
+        if (seq !== usernameSeq || normalizeUsernameInput(userIn.value.trim()) !== value) return;
+        setUsernameStatus('error', 'Could not check this username. Please try again.');
+      }
+    }, 400);
+  });
+
   form.appendChild(row);
   scr.appendChild(form);
   setScreen(scr, 'profile');
