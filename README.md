@@ -1,23 +1,22 @@
-# PlayBox
+# TelePop
 
-PlayBox — a Telegram games platform where anyone can upload and play web games.
+<img src="logo.svg" width="120" alt="TelePop logo">
 
-## What is here
+**The feed Telegram was missing.**
 
-- `index.html` — the PlayBox app (Poster Wall design, light + full-black dark mode, profile, developer portal). Open it in any browser; it also runs as a Telegram Mini App.
-- `games/` — real playable HTML5 games by PlayBox Originals: Neon Snake, Bubble Pop Rush, Dino Jump Run, Penalty Hero, Memory Match Pro and Tap Rush. Each game is one self-contained file, works with touch and keyboard, no downloads.
-- `logo/` — PlayBox logo files (cute P).
-- `docs/blueprint/` — product blueprint: strategy, UX, technical architecture, security, roadmap.
-- `docs/PLAN-EARNING-PRIZE.md` — earning, prize pool, algorithm and partner program plan.
+Telegram has channels and groups, but no feed where new people and new posts find you. TelePop brings that feed inside Telegram: post your thoughts, upload Shorts, follow people, and scroll a feed that keeps popping.
 
-## Play it
+## What is coming
 
-Live version: https://oumar9018-cmd.github.io/PlayBox/
+- **Posts** — short thoughts, like tweets, without leaving Telegram
+- **Shorts** — vertical videos you can upload and watch in a feed
+- **Followers & following** — build your own audience inside Telegram
+- **One-tap account** — your Telegram account is your TelePop account, no new signup
 
-The first six games in the catalog are real and playable. The rest of the catalog, accounts, followers and the developer portal are an early-version demo until the backend lands.
+## Status
 
-## Rules of the platform
+TelePop is in active development. This repository will hold the app as it is built.
 
-- Developers publish web games (HTTPS link, poster, screenshots, optional gameplay video).
-- Every game is reviewed before it goes live. No gambling, no cash prizes, no copied games.
-- Players keep one identity from Telegram; developers get a profile with avatar, bio and followers.
+---
+
+*TelePop is an independent project and is not affiliated with Telegram.*
