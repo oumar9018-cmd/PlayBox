@@ -372,6 +372,17 @@ function followButton(user, plus) {
   });
   return b;
 }
+/* Unblock with an English confirm; after() runs once the server agrees. */
+function confirmUnblock(user, after) {
+  confirmSheet('Unblock this user?', 'Their posts will become visible to you again.', 'Unblock', async () => {
+    try {
+      await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'DELETE' });
+      user.isBlocked = false;
+      toast('Unblocked');
+      if (after) after();
+    } catch (err) { toast(err.message, true); }
+  });
+}
 function skeletonPosts(n) {
   const frag = document.createDocumentFragment();
   for (let i = 0; i < (n || 2); i++) {
@@ -1768,27 +1779,36 @@ async function renderProfile(idOrUsername) {
   if (mine) {
     pbtns.appendChild(btn('btn-ghost', 'Settings', () => go('#/settings')));
     pbtns.appendChild(btn('btn-grad', 'Edit profile', () => go('#/edit')));
+  } else if (user.isBlocked) {
+    /* Blocked profile: no Follow/Message, Unblock is the way back. */
+    pbtns.appendChild(btn('btn-grad', 'Unblock', () =>
+      confirmUnblock(user, () => renderProfile(idOrUsername))));
+    const menu = btn('btn-ghost', null, () => menuSheet(null, [
+      { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) }
+    ]), 'More options');
+    menu.appendChild(iconEl('dots'));
+    menu.style.padding = '9px 12px';
+    pbtns.appendChild(menu);
   } else {
     if (user.telegramUsername) {
       pbtns.appendChild(btn('btn-ghost', 'Message', () => openTelegramChat(user.telegramUsername)));
     }
     const fb = followButton(user, false);
     fb.className = user.isFollowing ? 'btn-ghost' : 'btn-grad';
-    const origClick = fb.onclick;
     fb.addEventListener('click', () => setTimeout(() => {
       fb.className = user.isFollowing ? 'btn-ghost' : 'btn-grad';
     }, 350));
     pbtns.appendChild(fb);
     const menu = btn('btn-ghost', null, () => menuSheet(null, [
       { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
-      { icon: 'block', label: user.isBlocked ? 'Unblock' : 'Block', danger: true, fn: () =>
-        confirmSheet(user.isBlocked ? 'Unblock this user?' : 'Block this user?',
-          user.isBlocked ? 'Their posts will become visible to you again.' : 'Their posts will no longer be visible to you.',
-          user.isBlocked ? 'Unblock' : 'Block', async () => {
+      { icon: 'block', label: 'Block', danger: true, fn: () =>
+        confirmSheet('Block this user?',
+          'Their posts will no longer be visible to you.',
+          'Block', async () => {
             try {
               const d = await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
-              user.isBlocked = d && typeof d.blocked === 'boolean' ? d.blocked : !user.isBlocked;
-              toast(user.isBlocked ? 'Blocked' : 'Unblocked');
+              user.isBlocked = d && typeof d.blocked === 'boolean' ? d.blocked : true;
+              toast('Blocked');
               renderProfile(idOrUsername);
             } catch (err) { toast(err.message, true); }
           }) }
@@ -1822,6 +1842,15 @@ async function renderProfile(idOrUsername) {
   pwrap.appendChild(stats);
   scr.appendChild(pwrap);
 
+  if (!mine && user.isBlocked) {
+    scr.appendChild(emptyState('block', 'You blocked this user',
+      'Their posts, Shorts and Pops are hidden from you. Unblock them to see everything again.',
+      'Unblock', () => confirmUnblock(user, () => renderProfile(idOrUsername))));
+    const oldNavB = scr.querySelector('.nav');
+    if (oldNavB) oldNavB.remove();
+    scr.appendChild(bottomNav(''));
+    return;
+  }
   const ptabs = el('nav', 'ptabs');
   const gridBox = el('div');
   let activeTab = shorts.length ? 'shorts' : 'posts';
@@ -2436,6 +2465,7 @@ function renderSettings() {
     prefs.dataSaver,
     on => { prefs.dataSaver = on; savePrefs(); }));
   scr.appendChild(linkRow('pencil', 'Edit profile', 'Change your name, username and bio', () => go('#/edit')));
+  scr.appendChild(linkRow('block', 'Blocked users', 'People you have blocked', () => go('#/blocked')));
   scr.appendChild(linkRow('shield', 'Privacy', 'How your data is handled', () => go('#/privacy')));
   scr.appendChild(linkRow('info', 'About TelePop', 'Version and what TelePop is', () => go('#/about')));
   if (tg && tg.close) {
@@ -2443,6 +2473,53 @@ function renderSettings() {
   }
   scr.appendChild(el('div', 'ver', 'TelePop · Telegram Social Feed'));
   setScreen(scr, 'profile');
+}
+async function renderBlocked() {
+  const scr = screenEl('blocked');
+  scr.appendChild(subHeader('Blocked users', '#/settings'));
+  const list = el('div');
+  list.appendChild(el('div', 'spinner'));
+  scr.appendChild(list);
+  setScreen(scr, 'profile');
+  let people = [];
+  function paint() {
+    list.innerHTML = '';
+    if (!people.length) {
+      list.appendChild(emptyState('block', 'No blocked users',
+        'People you block will appear here. You can unblock them anytime.'));
+      return;
+    }
+    people.forEach(u => {
+      const row = el('div', 'row');
+      const main = btn(null, null, () => go('#/user/' + encodeURIComponent(u.username || u.id)), 'Open profile');
+      main.style.display = 'flex'; main.style.alignItems = 'center'; main.style.gap = '12px';
+      main.style.flex = '1'; main.style.minWidth = '0'; main.style.textAlign = 'left';
+      main.style.padding = '0'; main.style.color = 'var(--text)';
+      main.appendChild(avatar(u, 'av', 48));
+      const who = el('div', 'who');
+      const n = el('div', 'n');
+      n.appendChild(el('span', null, u.displayName));
+      if (u.verified) n.appendChild(iconEl('verified'));
+      who.append(n, el('div', 'u', '@' + (u.username || '')));
+      main.appendChild(who);
+      const ub = btn('btn-ghost', 'Unblock', () => confirmUnblock(u, () => {
+        people = people.filter(x => x.id !== u.id);
+        paint();
+      }));
+      row.append(main, ub);
+      list.appendChild(row);
+    });
+  }
+  try {
+    const data = await api('/api/me/blocked');
+    if (state.route !== 'blocked') return;
+    people = listOf(data, ['items', 'users']).map(x => normUser(x.user || x));
+    paint();
+  } catch (err) {
+    if (state.route !== 'blocked') return;
+    list.innerHTML = '';
+    list.appendChild(errorState(err.message, () => renderBlocked()));
+  }
 }
 function renderAbout(kind) {
   const scr = screenEl('about');
@@ -2506,6 +2583,7 @@ function route() {
     case 'people': renderPeople(decodeURIComponent(parts[1] || ''), parts[2] === 'following' ? 'following' : 'followers'); break;
     case 'notifications': renderNotifications(); break;
     case 'settings': renderSettings(); break;
+    case 'blocked': renderBlocked(); break;
     case 'edit': renderEditProfile(); break;
     case 'about': renderAbout('about'); break;
     case 'privacy': renderAbout('privacy'); break;
