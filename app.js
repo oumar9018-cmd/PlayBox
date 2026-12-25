@@ -104,16 +104,24 @@ function richText(text) {
 }
 
 /* ---------- config / prefs / state ---------- */
+/* Dev overrides (?api= / localStorage) are honoured ONLY on localhost.
+   On the real site an attacker's link could otherwise point the app at
+   their server and harvest the victim's Telegram initData. */
+const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 function resolveApiBase() {
-  const q = new URLSearchParams(location.search).get('api');
-  if (q) { try { localStorage.setItem('telepop_api_base', q); } catch (e) {} return q.replace(/\/$/, ''); }
-  let saved = '';
-  try { saved = localStorage.getItem('telepop_api_base') || ''; } catch (e) {}
-  return (saved || window.TELEPOP_API_BASE || '').replace(/\/$/, '');
+  if (IS_LOCAL_DEV) {
+    const q = new URLSearchParams(location.search).get('api');
+    if (q) { try { localStorage.setItem('telepop_api_base', q); } catch (e) {} return q.replace(/\/$/, ''); }
+    let saved = '';
+    try { saved = localStorage.getItem('telepop_api_base') || ''; } catch (e) {}
+    if (saved) return saved.replace(/\/$/, '');
+  }
+  return (window.TELEPOP_API_BASE || '').replace(/\/$/, '');
 }
 const API_BASE = resolveApiBase();
 function resolveInitData() {
   if (tg && tg.initData) return tg.initData;
+  if (!IS_LOCAL_DEV) return '';
   try { return localStorage.getItem('telepop_init_data') || ''; } catch (e) { return ''; }
 }
 const prefs = (() => {
@@ -214,7 +222,16 @@ async function api(path, opts) {
   try { json = await res.json(); } catch (e) {}
   if (!json || json.ok !== true) {
     const m = json && json.error && json.error.message;
-    throw new Error(m || ('Request failed (' + res.status + '). Please try again.'));
+    const err = new Error(m || ('Request failed (' + res.status + '). Please try again.'));
+    err.status = res.status;
+    // initData expires after an hour and Telegram does not refresh it in
+    // place: say so plainly instead of failing every tap with a toast.
+    if (res.status === 401 && state.me) {
+      showGate('Session expired',
+        'Telegram sessions last one hour. Close TelePop and open it again from the bot to continue.',
+        'Close TelePop', () => { if (tg && tg.close) tg.close(); else location.reload(); });
+    }
+    throw err;
   }
   return json.data;
 }
@@ -478,7 +495,7 @@ function reportSheet(targetType, targetId) {
   });
 }
 async function shareItem(item) {
-  const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'videos' : 'post/' + item.id);
+  const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'short/' : 'post/') + item.id;
   const text = (item.text || 'Check this out on TelePop').slice(0, 140);
   haptic('light');
   if (tg && tg.openTelegramLink) {
@@ -491,8 +508,13 @@ async function shareItem(item) {
   try { await navigator.clipboard.writeText(url); toast('Link copied'); }
   catch (e) { toast(url); }
 }
-/* Like / save / repost toggle — UI first, revert on failure. */
+/* Like / save / repost toggle — UI first, revert on failure. A second tap
+   while the request is in flight is ignored, so counts cannot desync. */
+const togglePending = new Set();
 async function toggleAction(item, kind, ui) {
+  const pendingKey = item.type + ':' + item.id + ':' + kind;
+  if (togglePending.has(pendingKey)) return;
+  togglePending.add(pendingKey);
   const key = kind === 'like' ? 'liked' : kind === 'save' ? 'saved' : 'reposted';
   const countKey = kind === 'like' ? 'likes' : kind === 'save' ? 'saves' : 'reposts';
   const before = item.viewer[key], beforeCount = item.counts[countKey];
@@ -502,7 +524,8 @@ async function toggleAction(item, kind, ui) {
   try {
     const d = await api(itemPath(item) + '/' + kind, { method: 'POST', body: {} });
     if (d) {
-      if (typeof d[key] === 'boolean') item.viewer[key] = d[key];
+      if (typeof d.active === 'boolean') item.viewer[key] = d.active;
+      else if (typeof d[key] === 'boolean') item.viewer[key] = d[key];
       if (d.counts && typeof d.counts[countKey] === 'number') item.counts[countKey] = d.counts[countKey];
       else if (typeof d.count === 'number') item.counts[countKey] = d.count;
     }
@@ -512,6 +535,8 @@ async function toggleAction(item, kind, ui) {
     item.viewer[key] = before; item.counts[countKey] = beforeCount;
     ui && ui();
     toast(err.message, true);
+  } finally {
+    togglePending.delete(pendingKey);
   }
 }
 function markViewed(item) {
@@ -523,7 +548,7 @@ function markViewed(item) {
 function itemMenu(item, onDeleted) {
   const items = [
     { icon: 'link', label: 'Copy link', fn: async () => {
-        const url = location.origin + location.pathname + '#/post/' + item.id;
+        const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'short/' : 'post/') + item.id;
         try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast(url); }
       } },
     { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)) }
@@ -1229,12 +1254,20 @@ function commentsBlock(item) {
     thread.append(commentRow(item, c, () => { thread.remove(); load(); }, onReply), box);
     return thread;
   }
-  async function load() {
+  let commentsCursor = null;
+  const moreBtn = btn('btn-ghost loadmore', 'Load more comments', () => load(true));
+  moreBtn.style.display = 'none';
+  wrap.insertBefore(moreBtn, replyBar);
+  async function load(append) {
     try {
-      const data = await api(itemPath(item) + '/comments');
+      const path = itemPath(item) + '/comments?limit=50' +
+        (append && commentsCursor ? '&cursor=' + encodeURIComponent(commentsCursor) : '');
+      const data = await api(path);
       const comments = listOf(data);
-      list.innerHTML = '';
-      if (!comments.length) {
+      commentsCursor = data && data.nextCursor ? data.nextCursor : null;
+      moreBtn.style.display = commentsCursor ? '' : 'none';
+      if (!append) list.innerHTML = '';
+      if (!append && !comments.length) {
         list.appendChild(emptyState('comment', 'No comments yet', 'Be the first to comment.'));
         return;
       }
@@ -1246,12 +1279,19 @@ function commentsBlock(item) {
         if (pid && byId.has(pid)) {
           if (!repliesOf.has(pid)) repliesOf.set(pid, []);
           repliesOf.get(pid).push(c);
+        } else if (pid && append) {
+          // Reply whose root was on an earlier page: attach to its thread.
+          const box = list.querySelector('.thread[data-cid="' + CSS.escape(pid) + '"] .replies');
+          if (box) box.appendChild(commentRow(item, c, null, onReply));
+          else roots.push(c);
         } else roots.push(c);
       });
       roots.forEach(c => list.appendChild(threadEl(c, repliesOf.get(String(c.id)))));
     } catch (err) {
-      list.innerHTML = '';
-      list.appendChild(errorState(err.message, load));
+      if (!append) {
+        list.innerHTML = '';
+        list.appendChild(errorState(err.message, () => load()));
+      } else toast(err.message, true);
     }
   }
   async function submit() {
@@ -1289,6 +1329,29 @@ function openCommentsSheet(item) {
     sheet.appendChild(el('h3', null, 'Comments'));
     sheet.appendChild(commentsBlock(item));
   });
+}
+
+/* Shared Short link (#/short/<id>): load that Short, then open the
+   full-screen player on it. */
+async function openShortById(id) {
+  const cached = cachedItem(id);
+  if (cached && cached.type === 'short') {
+    state.pendingVideos = { items: [cached], startId: cached.id };
+    renderVideos();
+    return;
+  }
+  showSplash('Loading Short…');
+  try {
+    const data = await api('/api/shorts/' + encodeURIComponent(id));
+    const item = normItem(data.short || data.item || data);
+    if (state.route !== 'videos') return;
+    state.pendingVideos = { items: [item], startId: item.id };
+    renderVideos();
+  } catch (err) {
+    if (state.route !== 'videos') return;
+    showGate('Short not found', 'This Short may have been deleted or is no longer available.',
+      'Go to feed', () => go('#/feed'));
+  }
 }
 
 /* ---------- Post detail ---------- */
@@ -1393,13 +1456,38 @@ function renderCreate() {
     bar.append(imgBtn, popBtn, sp, postBtn);
     body.append(aud, composer, previewBox, fileInput, bar);
     setTimeout(() => ta.focus(), 60);
+    /* Re-encode JPEG/WebP photos through canvas before upload: this strips
+       EXIF data (including GPS location) that the raw camera file carries.
+       GIFs pass through untouched so animation survives. */
+    function cleanPostImage(file) {
+      if (!file || !/^image\/(jpeg|webp)$/.test(file.type || '')) return Promise.resolve(file);
+      return new Promise(resolve => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+              URL.revokeObjectURL(url);
+              resolve(blob && blob.size ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file);
+            }, 'image/jpeg', 0.9);
+          } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
     async function submit() {
       const text = ta.value.trim();
       if (!text && !imageFile) return;
       postBtn.disabled = true; postBtn.textContent = 'Posting…';
       const form = new FormData();
       form.append('text', text);
-      if (imageFile) form.append('image', imageFile);
+      if (imageFile) form.append('image', await cleanPostImage(imageFile));
       try {
         await api('/api/posts', { method: 'POST', form });
         toast('Post published'); haptic('success');
@@ -2580,6 +2668,7 @@ function route() {
     case 'profile': renderProfile(null); break;
     case 'user': state.route = 'user'; renderProfile(decodeURIComponent(parts[1] || '')); break;
     case 'post': renderPostDetail(decodeURIComponent(parts[1] || '')); break;
+    case 'short': state.route = 'videos'; openShortById(decodeURIComponent(parts[1] || '')); break;
     case 'people': renderPeople(decodeURIComponent(parts[1] || ''), parts[2] === 'following' ? 'following' : 'followers'); break;
     case 'notifications': renderNotifications(); break;
     case 'settings': renderSettings(); break;
