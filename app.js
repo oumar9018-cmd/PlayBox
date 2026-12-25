@@ -53,7 +53,8 @@ const I = {
   pencil: ic('<path d="M16.5 4.5l3 3L8 19l-4 1 1-4z"/>'),
   camera: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   zap: ic('<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>'),
-  user: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>')
+  user: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>'),
+  chart: ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')
 };
 function iconEl(name) {
   const s = document.createElement('span');
@@ -2574,6 +2575,7 @@ function renderSettings() {
   scr.appendChild(switchRow('video', 'Data saver', 'Shorts load on tap instead of preloading',
     prefs.dataSaver,
     on => { prefs.dataSaver = on; savePrefs(); }));
+  scr.appendChild(linkRow('chart', 'Analytics', 'Views, likes and follower growth', () => go('#/analytics')));
   scr.appendChild(linkRow('bookmark', 'Saved items', 'Posts and Shorts you bookmarked', () => go('#/saved')));
   scr.appendChild(linkRow('pencil', 'Edit profile', 'Change your name, username and bio', () => go('#/edit')));
   scr.appendChild(linkRow('block', 'Blocked users', 'People you have blocked', () => go('#/blocked')));
@@ -2707,6 +2709,85 @@ async function renderSaved() {
   }
   load(true);
 }
+/* Creator analytics — only your own numbers, from /api/me/analytics. */
+async function renderAnalytics() {
+  const scr = screenEl('analytics');
+  scr.appendChild(subHeader('Analytics', '#/settings'));
+  const box = el('div', 'analytics');
+  box.appendChild(el('div', 'spinner'));
+  scr.appendChild(box);
+  setScreen(scr, 'profile');
+  try {
+    const data = await api('/api/me/analytics');
+    if (state.route !== 'analytics') return;
+    const a = (data && data.analytics) || {};
+    const t = a.totals || {};
+    const week = a.last7Days || {};
+    box.innerHTML = '';
+
+    const hero = el('div', 'analytics-hero');
+    const heroTop = el('div', 'analytics-hero-top');
+    const heroIcon = el('span', 'analytics-hero-icon');
+    heroIcon.appendChild(iconEl('eye'));
+    heroTop.append(heroIcon, el('span', null, 'Total views'));
+    const heroValue = el('div', 'analytics-hero-value', fmt(t.views));
+    heroValue.title = (Number(t.views) || 0).toLocaleString('en-US');
+    const heroSub = el('div', 'analytics-hero-sub',
+      fmt(t.postViews) + ' on posts · ' + fmt(t.shortViews) + ' on Shorts');
+    hero.append(heroTop, heroValue, heroSub);
+    box.appendChild(hero);
+
+    const card = (icon, label, value) => {
+      const c = el('div', 'analytics-card');
+      const head = el('div', 'analytics-card-head');
+      head.append(iconEl(icon), el('span', null, label));
+      const v = el('div', 'analytics-card-value', fmt(value));
+      v.title = (Number(value) || 0).toLocaleString('en-US');
+      c.append(head, v);
+      return c;
+    };
+
+    box.appendChild(el('div', 'sect analytics-sect', 'All time'));
+    const grid = el('div', 'analytics-grid');
+    grid.append(
+      card('heart', 'Likes', t.likes),
+      card('comment', 'Comments', t.comments),
+      card('user', 'Followers', t.followers),
+      card('user', 'Following', t.following),
+      card('image', 'Posts', t.posts),
+      card('shorts', 'Shorts', t.shorts),
+      card('camera', 'Pops', t.pops),
+      card('zap', 'Active Pops', t.activePops)
+    );
+    box.appendChild(grid);
+
+    box.appendChild(el('div', 'sect analytics-sect', 'Last 7 days'));
+    const weekGrid = el('div', 'analytics-grid');
+    weekGrid.append(
+      card('eye', 'Views', week.views),
+      card('user', 'New followers', week.newFollowers)
+    );
+    box.appendChild(weekGrid);
+
+    box.appendChild(el('div', 'sect analytics-sect', 'Top content'));
+    const top = a.topContent ? normItem(a.topContent) : null;
+    if (top) {
+      const topBox = el('div', 'analytics-top');
+      topBox.appendChild(postCard(top, { hideFollow: true, onDeleted: () => renderAnalytics() }));
+      box.appendChild(topBox);
+    } else {
+      box.appendChild(emptyState('chart', 'No content yet',
+        'Post something or upload a Short and your top content will appear here.',
+        'Create', () => go('#/create')));
+    }
+    box.appendChild(el('p', 'analytics-note',
+      'Views count each person once per post or Short. Only you can see this page.'));
+  } catch (err) {
+    if (state.route !== 'analytics') return;
+    box.innerHTML = '';
+    box.appendChild(errorState(err.message, () => renderAnalytics()));
+  }
+}
 function renderAbout(kind) {
   const scr = screenEl('about');
   scr.appendChild(subHeader(kind === 'privacy' ? 'Privacy' : 'About TelePop', '#/settings'));
@@ -2772,6 +2853,7 @@ function route() {
     case 'settings': renderSettings(); break;
     case 'blocked': renderBlocked(); break;
     case 'saved': renderSaved(); break;
+    case 'analytics': renderAnalytics(); break;
     case 'edit': renderEditProfile(); break;
     case 'about': renderAbout('about'); break;
     case 'privacy': renderAbout('privacy'); break;
