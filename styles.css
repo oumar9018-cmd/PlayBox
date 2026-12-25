@@ -525,3 +525,58 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .photo-edit-label{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:4px;background:rgba(8,15,22,.68);backdrop-filter:blur(6px);color:#fff;font-size:11.5px;font-weight:700;padding:8px 2px;white-space:nowrap}
 .photo-edit-label svg{width:15px;height:15px}
 .photo-edit:disabled{opacity:.72}
+
+/* profile polish: banner, avatar tap targets, stats, tabs */
+.bannerwrap{position:relative;display:block;width:100%;height:auto;aspect-ratio:3/1;max-height:168px;padding:0;text-align:left}
+.bannerwrap img.banner{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.bannerwrap::after{content:'';position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 72%,transparent));pointer-events:none}
+.banner-tap{cursor:pointer}
+.banner-cam{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(8,15,22,.62);backdrop-filter:blur(6px);color:#fff;font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:999px;pointer-events:none}
+.banner-cam svg{width:16px;height:16px}
+.pwrap{padding:0 16px}
+.prow{align-items:flex-end}
+.pava-btn{position:relative;flex:none;margin-top:-46px;padding:3px;border-radius:50%;background:var(--grad2);box-shadow:0 12px 28px rgba(0,0,0,.38);line-height:0}
+body.light .pava-btn{box-shadow:0 12px 26px rgba(18,50,80,.22)}
+.pava-btn .pava{margin:0;border:3.5px solid var(--bg)}
+.pava-cam{position:absolute;right:2px;bottom:2px;width:30px;height:30px;border-radius:50%;background:var(--grad2);color:#fff;display:flex;align-items:center;justify-content:center;border:3px solid var(--bg);pointer-events:none}
+.pava-cam svg{width:15px;height:15px}
+.pbtns{align-items:center;padding-bottom:6px}
+.pbtns .btn-grad,.pbtns .btn-ghost{height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;border-radius:12px;white-space:nowrap}
+.pbtns .btn-grad{box-shadow:0 8px 20px rgba(124,77,255,.35)}
+body.light .pbtns .btn-grad{box-shadow:0 8px 18px rgba(124,77,255,.25)}
+.pname{font-size:22px;letter-spacing:-.3px;margin-top:12px}
+.puser{font-size:14.5px;margin-top:2px}
+.pbio{margin-top:10px;max-width:42ch}
+.pstats{gap:24px;margin-top:14px}
+.pstats button{display:inline-flex;align-items:baseline;gap:5px;padding:2px 0}
+.pstats button b{font-size:16px;font-weight:800}
+.ptabs{margin-top:18px;padding:0 6px}
+.ptabs button{padding:13px 0 12px;font-size:15.5px}
+.ptabs button.on::after{left:26%;right:26%;height:3.5px;border-radius:4px}
+/* edit-profile pickers are labels: native tap opens the file picker */
+.field label.photo-edit{display:flex;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.field label.banner-edit{display:block;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;height:auto;aspect-ratio:3/1;max-height:150px}
+.photo-edit-label,.banner-edit-label{pointer-events:none}
+.photo-edit.busy,.banner-edit.busy{opacity:.72;pointer-events:none}
+/* full-screen photo viewer (other people's photo/banner tap) */
+.imgviewer{position:fixed;inset:0;z-index:220;background:rgba(4,10,16,.94);display:flex;align-items:center;justify-content:center;padding:20px}
+.imgviewer img{max-width:100%;max-height:86dvh;object-fit:contain;border-radius:16px}
+.imgviewer-close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+.imgviewer-close svg{width:20px;height:20px}
+
+/* image cropper */
+.cropwrap{position:fixed;inset:0;height:100dvh;z-index:230;background:var(--bg);display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.crophead{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+.crophead h2{flex:1;text-align:center;font-size:17px;font-weight:800}
+.crophead .btn-ghost,.crophead .btn-grad{height:38px;display:inline-flex;align-items:center;padding:0 18px;border-radius:11px}
+.cropstage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a141e;touch-action:none;cursor:grab}
+.cropstage:active{cursor:grabbing}
+body.light .cropstage{background:#16242f}
+.crop-img{position:absolute;left:0;top:0;max-width:none;object-fit:fill;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 9999px rgba(4,10,16,.62);pointer-events:none}
+.crop-frame.circle{border-radius:50%}
+.crop-frame.rect{border-radius:14px}
+.crophint{text-align:center;color:var(--muted);font-size:13px;padding:12px 16px 2px}
+.cropzoom{display:flex;align-items:center;gap:14px;padding:10px 20px calc(18px + env(safe-area-inset-bottom))}
+.cropzoom label{font-size:13.5px;font-weight:700;color:var(--muted)}
+.cropzoom input{flex:1;accent-color:var(--blue);height:32px}

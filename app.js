@@ -295,6 +295,20 @@ function avatar(user, cls, size) {
   }
   return wrap;
 }
+function openImageViewer(url, label) {
+  const resolved = mediaUrl(url);
+  if (!resolved) return;
+  const wrap = el('div', 'imgviewer');
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-label', label || 'Photo');
+  const img = el('img'); img.src = resolved; img.alt = label || '';
+  const close = btn('imgviewer-close', null, () => wrap.remove(), 'Close photo');
+  close.appendChild(iconEl('x'));
+  wrap.append(img, close);
+  wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+  haptic('light');
+}
 function nameWithBadge(user, cls) {
   const s = el('span', cls);
   s.style.display = 'inline-flex'; s.style.alignItems = 'center'; s.style.gap = '4px';
@@ -1837,17 +1851,35 @@ async function renderProfile(idOrUsername) {
   scr.innerHTML = '';
 
   if (!mine) scr.appendChild(subHeader(user.username ? '@' + user.username : 'Profile', '#/feed'));
-  const bannerWrap = el('div', 'bannerwrap');
   const bannerUrl = mediaUrl(user.bannerUrl);
+  const bannerWrap = (mine || bannerUrl)
+    ? btn('bannerwrap banner-tap', null,
+        mine ? () => go('#/edit') : () => openImageViewer(user.bannerUrl, 'Profile banner'),
+        mine ? 'Edit profile banner' : 'View profile banner')
+    : el('div', 'bannerwrap');
   if (bannerUrl) {
     const bi = el('img', 'banner'); bi.src = bannerUrl; bi.alt = '';
     bi.addEventListener('error', () => bi.remove());
     bannerWrap.appendChild(bi);
   }
+  if (mine) {
+    const chip = el('span', 'banner-cam');
+    chip.append(iconEl('camera'), el('span', null, bannerUrl ? 'Change banner' : 'Add banner'));
+    bannerWrap.appendChild(chip);
+  }
   scr.appendChild(bannerWrap);
   const pwrap = el('div', 'pwrap');
   const prow = el('div', 'prow');
-  prow.appendChild(avatar(user, 'pava', 84));
+  const pavaBtn = btn('pava-btn', null,
+    mine ? () => go('#/edit') : () => openImageViewer(user.photoUrl, 'Profile photo'),
+    mine ? 'Edit profile photo' : 'View profile photo');
+  pavaBtn.appendChild(avatar(user, 'pava', 92));
+  if (mine) {
+    const cam = el('span', 'pava-cam');
+    cam.appendChild(iconEl('camera'));
+    pavaBtn.appendChild(cam);
+  }
+  prow.appendChild(pavaBtn);
   const pbtns = el('div', 'pbtns');
   if (mine) {
     pbtns.appendChild(btn('btn-ghost', 'Settings', () => go('#/settings')));
@@ -1891,7 +1923,7 @@ async function renderProfile(idOrUsername) {
   }
   const stats = el('div', 'pstats');
   const statBtn = (count, label, hash) => {
-    const b = btn(null, null, hash ? () => go(hash) : null);
+    const b = btn(null, null, hash ? () => go(hash) : null, fmt(count) + ' ' + label);
     b.append(el('b', null, fmt(count)), document.createTextNode(' ' + label));
     return b;
   };
@@ -2032,6 +2064,143 @@ async function renderPeople(userId, kind) {
     list.appendChild(errorState(err.message, () => renderPeople(userId, kind)));
   }
 }
+/* ---------- image cropper (photo circle / banner 3:1) ---------- */
+function openCropper(file, opts) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const wrap = el('div', 'cropwrap');
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-label', opts.title);
+      const head = el('div', 'crophead');
+      const cancelBtn = btn('btn-ghost', 'Cancel', () => finish(null));
+      const title = el('h2', null, opts.title);
+      const applyBtn = btn('btn-grad', 'Apply', apply);
+      head.append(cancelBtn, title, applyBtn);
+      const stage = el('div', 'cropstage');
+      const frame = el('div', 'crop-frame ' + (opts.shape === 'circle' ? 'circle' : 'rect'));
+      frame.style.aspectRatio = opts.aspect + ' / 1';
+      const pic = el('img', 'crop-img');
+      pic.src = url; pic.alt = ''; pic.draggable = false;
+      stage.append(pic, frame);
+      const hint = el('div', 'crophint', 'Drag to position. Pinch or use the slider to zoom.');
+      const zoomRow = el('div', 'cropzoom');
+      const zoomLabel = el('label', null, 'Zoom');
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.min = '100'; slider.max = '400'; slider.value = '100';
+      slider.setAttribute('aria-label', 'Zoom');
+      zoomRow.append(zoomLabel, slider);
+      wrap.append(head, stage, hint, zoomRow);
+      document.body.appendChild(wrap);
+
+      let frameW = 0, frameH = 0, baseScale = 1, zoom = 1, ox = 0, oy = 0;
+      function layout() {
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        frameW = Math.min(sw - 32, (sh - 32) * opts.aspect);
+        if (opts.shape === 'circle') frameW = Math.min(frameW, sh - 32, 320);
+        frameH = frameW / opts.aspect;
+        frame.style.width = frameW + 'px';
+        frame.style.height = frameH + 'px';
+        baseScale = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight);
+        if (!layout.done) {
+          layout.done = true;
+          ox = (frameW - img.naturalWidth * baseScale) / 2;
+          oy = (frameH - img.naturalHeight * baseScale) / 2;
+        }
+        clamp();
+        paint();
+      }
+      function clamp() {
+        const scale = baseScale * zoom;
+        const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+        ox = Math.min(0, Math.max(frameW - w, ox));
+        oy = Math.min(0, Math.max(frameH - h, oy));
+      }
+      function paint() {
+        const scale = baseScale * zoom;
+        const fx = (stage.clientWidth - frameW) / 2;
+        const fy = (stage.clientHeight - frameH) / 2;
+        pic.style.width = (img.naturalWidth * scale) + 'px';
+        pic.style.height = (img.naturalHeight * scale) + 'px';
+        pic.style.transform = 'translate(' + (fx + ox) + 'px,' + (fy + oy) + 'px)';
+      }
+      function setZoom(next, cx, cy) {
+        const prev = zoom;
+        zoom = Math.min(4, Math.max(1, next));
+        if (cx != null) {
+          const fx = (stage.clientWidth - frameW) / 2;
+          const fy = (stage.clientHeight - frameH) / 2;
+          const px = cx - fx, py = cy - fy;
+          ox = px - (px - ox) * (zoom / prev);
+          oy = py - (py - oy) * (zoom / prev);
+        }
+        slider.value = String(Math.round(zoom * 100));
+        clamp(); paint();
+      }
+      slider.addEventListener('input', () => setZoom(Number(slider.value) / 100));
+
+      const pointers = new Map();
+      let pinchDist = 0;
+      stage.addEventListener('pointerdown', e => {
+        stage.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+      });
+      stage.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId)) return;
+        const prev = pointers.get(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          ox += e.clientX - prev.x;
+          oy += e.clientY - prev.y;
+          clamp(); paint();
+        } else if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          const rect = stage.getBoundingClientRect();
+          if (pinchDist > 0) {
+            setZoom(zoom * (dist / pinchDist),
+              (a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top);
+          }
+          pinchDist = dist;
+        }
+      });
+      const endPointer = e => { pointers.delete(e.pointerId); pinchDist = 0; };
+      stage.addEventListener('pointerup', endPointer);
+      stage.addEventListener('pointercancel', endPointer);
+      stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        const rect = stage.getBoundingClientRect();
+        setZoom(zoom * (e.deltaY < 0 ? 1.08 : 0.92), e.clientX - rect.left, e.clientY - rect.top);
+      }, { passive: false });
+
+      function finish(blob) {
+        wrap.remove();
+        URL.revokeObjectURL(url);
+        resolve(blob);
+      }
+      function apply() {
+        const scale = baseScale * zoom;
+        const canvas = document.createElement('canvas');
+        canvas.width = opts.outW;
+        canvas.height = opts.outH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,
+          -ox / scale, -oy / scale, frameW / scale, frameH / scale,
+          0, 0, opts.outW, opts.outH);
+        canvas.toBlob(blob => finish(blob), 'image/jpeg', 0.9);
+      }
+      requestAnimationFrame(layout);
+      haptic('light');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
 function renderEditProfile() {
   const me = state.me || normUser(null);
   const scr = screenEl('edit');
@@ -2057,7 +2226,10 @@ function renderEditProfile() {
   photoInput.type = 'file';
   photoInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
   photoInput.className = 'sr-only';
-  const photoBtn = btn('photo-edit', null, () => photoInput.click(), 'Change profile photo');
+  photoInput.id = 'profile-photo-input';
+  const photoBtn = el('label', 'photo-edit');
+  photoBtn.htmlFor = 'profile-photo-input';
+  photoBtn.setAttribute('aria-label', 'Change profile photo');
   const photoHint = el('div', 'hint', 'JPEG, PNG, WebP or GIF, up to 20 MB.');
   const removePhoto = btn('banner-remove', 'Remove photo');
   let photoObjectUrl = '';
@@ -2075,7 +2247,7 @@ function renderEditProfile() {
         ((me.displayName || me.username || '?').trim().charAt(0) || '?').toUpperCase()));
     }
     const overlay = el('span', 'photo-edit-label');
-    overlay.append(iconEl('camera'), el('span', null, resolved ? 'Change photo' : 'Add photo'));
+    overlay.append(iconEl('camera'), el('span', null, resolved ? 'Change' : 'Add'));
     photoBtn.appendChild(overlay);
     removePhoto.style.display = hasCustom ? '' : 'none';
   }
@@ -2093,14 +2265,17 @@ function renderEditProfile() {
       toast('Photo must be JPEG, PNG, WebP or GIF.', true);
       return;
     }
+    const cropped = await openCropper(file,
+      { title: 'Crop photo', shape: 'circle', aspect: 1, outW: 512, outH: 512 });
+    if (!cropped) return;
     if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
-    photoObjectUrl = URL.createObjectURL(file);
+    photoObjectUrl = URL.createObjectURL(cropped);
     paintPhoto(photoObjectUrl, true);
-    photoBtn.disabled = true;
+    photoBtn.classList.add('busy'); photoBtn.setAttribute('aria-disabled', 'true');
     removePhoto.disabled = true;
     try {
       const formData = new FormData();
-      formData.append('photo', file);
+      formData.append('photo', cropped, 'photo.jpg');
       const d = await api('/api/me/photo', { method: 'POST', form: formData });
       state.me = normUser((d && (d.user || d)) || state.me);
       me.photoUrl = state.me.photoUrl;
@@ -2112,14 +2287,14 @@ function renderEditProfile() {
       paintPhoto(me.photoUrl, me.hasCustomPhoto);
       toast(err.message, true); haptic('error');
     } finally {
-      photoBtn.disabled = false;
+      photoBtn.classList.remove('busy'); photoBtn.removeAttribute('aria-disabled');
       removePhoto.disabled = false;
       if (photoObjectUrl) { URL.revokeObjectURL(photoObjectUrl); photoObjectUrl = ''; }
     }
   });
   removePhoto.addEventListener('click', async () => {
     removePhoto.disabled = true;
-    photoBtn.disabled = true;
+    photoBtn.classList.add('busy'); photoBtn.setAttribute('aria-disabled', 'true');
     try {
       const d = await api('/api/me/photo', { method: 'DELETE' });
       state.me = normUser((d && (d.user || d)) || state.me);
@@ -2132,7 +2307,7 @@ function renderEditProfile() {
       toast(err.message, true); haptic('error');
     } finally {
       removePhoto.disabled = false;
-      photoBtn.disabled = false;
+      photoBtn.classList.remove('busy'); photoBtn.removeAttribute('aria-disabled');
     }
   });
   photoField.append(photoBtn, photoInput, photoHint, removePhoto);
@@ -2144,7 +2319,10 @@ function renderEditProfile() {
   bannerInput.type = 'file';
   bannerInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
   bannerInput.className = 'sr-only';
-  const bannerBtn = btn('banner-edit', null, () => bannerInput.click(), 'Change profile banner');
+  bannerInput.id = 'profile-banner-input';
+  const bannerBtn = el('label', 'banner-edit');
+  bannerBtn.htmlFor = 'profile-banner-input';
+  bannerBtn.setAttribute('aria-label', 'Change profile banner');
   const bannerHint = el('div', 'hint', 'JPEG, PNG, WebP or GIF, up to 20 MB.');
   const removeBanner = btn('banner-remove', 'Remove banner');
   let bannerObjectUrl = '';
@@ -2174,14 +2352,17 @@ function renderEditProfile() {
       toast('Banner must be JPEG, PNG, WebP or GIF.', true);
       return;
     }
+    const cropped = await openCropper(file,
+      { title: 'Crop banner', shape: 'rect', aspect: 3, outW: 1500, outH: 500 });
+    if (!cropped) return;
     if (bannerObjectUrl) URL.revokeObjectURL(bannerObjectUrl);
-    bannerObjectUrl = URL.createObjectURL(file);
+    bannerObjectUrl = URL.createObjectURL(cropped);
     paintBanner(bannerObjectUrl);
-    bannerBtn.disabled = true;
+    bannerBtn.classList.add('busy'); bannerBtn.setAttribute('aria-disabled', 'true');
     removeBanner.disabled = true;
     try {
       const formData = new FormData();
-      formData.append('banner', file);
+      formData.append('banner', cropped, 'banner.jpg');
       const d = await api('/api/me/banner', { method: 'POST', form: formData });
       state.me = normUser((d && (d.user || d)) || state.me);
       me.bannerUrl = state.me.bannerUrl;
@@ -2191,14 +2372,14 @@ function renderEditProfile() {
       paintBanner(me.bannerUrl);
       toast(err.message, true); haptic('error');
     } finally {
-      bannerBtn.disabled = false;
+      bannerBtn.classList.remove('busy'); bannerBtn.removeAttribute('aria-disabled');
       removeBanner.disabled = false;
       if (bannerObjectUrl) { URL.revokeObjectURL(bannerObjectUrl); bannerObjectUrl = ''; }
     }
   });
   removeBanner.addEventListener('click', async () => {
     removeBanner.disabled = true;
-    bannerBtn.disabled = true;
+    bannerBtn.classList.add('busy'); bannerBtn.setAttribute('aria-disabled', 'true');
     try {
       const d = await api('/api/me/banner', { method: 'DELETE' });
       state.me = normUser((d && (d.user || d)) || state.me);
@@ -2209,7 +2390,7 @@ function renderEditProfile() {
       toast(err.message, true); haptic('error');
     } finally {
       removeBanner.disabled = false;
-      bannerBtn.disabled = false;
+      bannerBtn.classList.remove('busy'); bannerBtn.removeAttribute('aria-disabled');
     }
   });
   bannerField.append(bannerBtn, bannerInput, bannerHint, removeBanner);
