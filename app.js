@@ -283,6 +283,7 @@ function normItem(it) {
     width: it.width || null,
     height: it.height || null,
     createdAt: it.createdAt || it.created_at || '',
+    editedAt: it.editedAt || it.edited_at || '',
     counts: {
       likes: c.likes || 0, comments: c.comments || 0, reposts: c.reposts || 0,
       saves: c.saves || 0, views: c.views || 0
@@ -418,6 +419,20 @@ function skeletonPosts(n) {
   }
   return frag;
 }
+function skeletonRows(n) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < (n || 5); i++) {
+    const sk = el('div', 'skel skel-row'); sk.setAttribute('aria-hidden', 'true');
+    const row = el('div', 'srow');
+    row.appendChild(el('div', 'shine sav'));
+    const col = el('div'); col.style.flex = '1';
+    const l1 = el('div', 'shine sline'); l1.style.width = '46%';
+    const l2 = el('div', 'shine sline'); l2.style.width = '30%'; l2.style.marginBottom = '0';
+    col.append(l1, l2); row.appendChild(col);
+    sk.appendChild(row); frag.appendChild(sk);
+  }
+  return frag;
+}
 function emptyState(icon, title, text, actionLabel, actionFn) {
   const box = el('div', 'empty');
   const eic = el('div', 'eic'); eic.appendChild(iconEl(icon));
@@ -548,7 +563,48 @@ function markViewed(item) {
   state.viewed.add(k);
   api(itemPath(item) + '/view', { method: 'POST', body: {} }).catch(() => {});
 }
-function itemMenu(item, onDeleted) {
+function editItemSheet(item, onEdited) {
+  openSheet(sheet => {
+    sheet.appendChild(el('h3', null, item.type === 'short' ? 'Edit caption' : 'Edit post'));
+    const field = el('div', 'field');
+    const ta = document.createElement('textarea');
+    ta.rows = 4; ta.maxLength = 1000; ta.value = item.text || '';
+    ta.placeholder = item.type === 'short' ? 'Add a caption…' : "What's popping?";
+    ta.setAttribute('aria-label', item.type === 'short' ? 'Short caption' : 'Post text');
+    const counter = el('div', 'hint edit-count', ta.value.length + ' / 1000');
+    ta.addEventListener('input', () => {
+      counter.textContent = ta.value.length + ' / 1000';
+      save.disabled = ta.value.trim() === (item.text || '').trim();
+    });
+    field.append(ta, counter);
+    sheet.appendChild(field);
+    const row = el('div', 'btnrow');
+    row.appendChild(btn('btn-ghost', 'Cancel', closeSheet));
+    const save = btn('btn-grad', 'Save', async () => {
+      save.disabled = true; save.textContent = 'Saving…';
+      try {
+        const body = item.type === 'short' ? { caption: ta.value.trim() } : { text: ta.value.trim() };
+        const d = await api(itemPath(item), { method: 'PATCH', body });
+        const fresh = normItem((d && (d.post || d.short || d.item)) || {});
+        if (fresh) { item.text = fresh.text; item.editedAt = fresh.editedAt; }
+        else { item.text = ta.value.trim(); item.editedAt = new Date().toISOString(); }
+        cacheItem(item);
+        closeSheet();
+        toast(item.type === 'short' ? 'Caption updated' : 'Post updated');
+        haptic('success');
+        if (onEdited) onEdited(item);
+      } catch (err) {
+        toast(err.message, true); haptic('error');
+        save.disabled = false; save.textContent = 'Save';
+      }
+    });
+    save.disabled = true;
+    row.appendChild(save);
+    sheet.appendChild(row);
+    setTimeout(() => ta.focus(), 80);
+  });
+}
+function itemMenu(item, onDeleted, onEdited) {
   const items = [
     { icon: 'link', label: 'Copy link', fn: async () => {
         const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'short/' : 'post/') + item.id;
@@ -557,6 +613,8 @@ function itemMenu(item, onDeleted) {
     { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)) }
   ];
   if (isMe(item.author)) {
+    items.push({ icon: 'pencil', label: item.type === 'short' ? 'Edit caption' : 'Edit post',
+      fn: () => editItemSheet(item, onEdited) });
     items.push({ icon: 'trash', label: item.type === 'short' ? 'Delete Short' : 'Delete post', danger: true, fn: () =>
       confirmSheet('Delete this?', 'This will be removed permanently. It cannot be undone.', 'Delete', async () => {
         try {
@@ -591,11 +649,15 @@ function postCard(item, opts) {
   if (item.author.verified) un.appendChild(iconEl('verified'));
   un.style.cursor = 'pointer';
   un.addEventListener('click', () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)));
-  const meta = el('div', 'meta', item.author.displayName + (item.createdAt ? ' · ' + timeAgo(item.createdAt) : ''));
+  const meta = el('div', 'meta', item.author.displayName + (item.createdAt ? ' · ' + timeAgo(item.createdAt) : '') + (item.editedAt ? ' · Edited' : ''));
   who.append(un, meta);
   head.append(avBtn, who);
   if (!isMe(item.author) && !opts.hideFollow) head.appendChild(followButton(item.author, true));
-  const dots = btn('dots', null, () => itemMenu(item, opts.onDeleted || (() => card.remove())), 'More options');
+  const dots = btn('dots', null, () => itemMenu(item, opts.onDeleted || (() => card.remove()), () => {
+    const fresh = postCard(item, opts);
+    card.replaceWith(fresh);
+    if (opts.onEdited) opts.onEdited(item);
+  }), 'More options');
   dots.appendChild(iconEl('dots'));
   head.appendChild(dots);
   card.appendChild(head);
@@ -738,6 +800,7 @@ function normPop(p, fallbackAuthor) {
   return {
     id: p.id, author,
     mediaUrl: p.mediaUrl || p.media_url || '', mediaType: p.mediaType || '',
+    caption: p.caption || '',
     createdAt: p.createdAt || '', viewed: !!(p.viewed || (p.viewer && p.viewer.viewed)),
     isMine: !!p.isMine || isMe(author)
   };
@@ -834,6 +897,7 @@ function openPopViewer(startIdx) {
       mediaBox.appendChild(img);
       restartBar(dur);
     }
+    if (pop.caption) mediaBox.appendChild(el('div', 'pvcaption', pop.caption));
     const prev = btn('pvnav prev', null, () => { if (idx > 0) { idx--; show(); } }, 'Previous Pop');
     const nxt = btn('pvnav next', null, next, 'Next Pop');
     mediaBox.append(prev, nxt);
@@ -1107,7 +1171,12 @@ function videoItem(item) {
   const cBtn = btn('r', null, () => openCommentsSheet(item), 'Comments');
   const shareBtn = btn('r', null, () => shareItem(item), 'Share');
   const saveBtn = btn('r', null, () => { haptic('light'); toggleAction(item, 'save', paint); }, 'Save');
-  const menuBtn = btn('r', null, () => itemMenu(item, () => wrap.remove()), 'More options');
+  const menuBtn = btn('r', null, () => itemMenu(item, () => wrap.remove(), () => {
+    let p = cap.querySelector('p');
+    if (!p) { p = el('p'); cap.appendChild(p); }
+    p.innerHTML = ''; p.appendChild(richText(item.text || ''));
+    if (item.editedAt && !cap.querySelector('.vedited')) cap.appendChild(el('span', 'vedited', 'Edited'));
+  }), 'More options');
   function railBtn(b, icon, label) {
     b.innerHTML = '';
     const circ = el('div', 'circ'); circ.appendChild(iconEl(icon));
@@ -1138,6 +1207,7 @@ function videoItem(item) {
   if (item.text) {
     const p = el('p'); p.appendChild(richText(item.text)); cap.appendChild(p);
   }
+  if (item.editedAt) cap.appendChild(el('span', 'vedited', 'Edited'));
   wrap.appendChild(cap);
   wrap._video = v; wrap._item = item;
   return wrap;
@@ -1220,7 +1290,7 @@ function commentRow(item, c, onRemoved, onReply) {
 function commentsBlock(item) {
   const wrap = el('div');
   const list = el('div');
-  list.appendChild(el('div', 'spinner'));
+  list.appendChild(skeletonRows(3));
   const replyBar = el('div', 'replybar');
   const replyLabel = el('span');
   const replyCancel = btn(null, 'Cancel', () => setReply(null));
@@ -1232,6 +1302,12 @@ function commentsBlock(item) {
   ta.setAttribute('aria-label', 'Add a comment');
   const send = btn('sendbtn', null, submit, 'Post comment');
   send.appendChild(iconEl('share'));
+  send.disabled = true;
+  ta.addEventListener('input', () => {
+    send.disabled = !ta.value.trim();
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(110, ta.scrollHeight) + 'px';
+  });
   bar.append(avatar(state.me, '', 38), ta, send);
   wrap.append(list, replyBar, bar);
   let replyTo = null; // { rootId, username }
@@ -1244,6 +1320,7 @@ function commentsBlock(item) {
       ta.placeholder = 'Add a reply…';
       const mention = '@' + target.username + ' ';
       if (!ta.value.startsWith(mention)) ta.value = mention + ta.value.replace(/^@\S+\s*/, '');
+      send.disabled = !ta.value.trim();
       ta.focus();
     } else {
       replyBar.classList.remove('on');
@@ -1309,7 +1386,7 @@ function commentsBlock(item) {
       const body = { text };
       if (replyTo) body.parent_id = replyTo.rootId;
       const d = await api(itemPath(item) + '/comments', { method: 'POST', body });
-      ta.value = '';
+      ta.value = ''; ta.style.height = 'auto';
       item.counts.comments += 1;
       cacheItem(item);
       const empty = list.querySelector('.empty');
@@ -1367,7 +1444,7 @@ async function renderPostDetail(id) {
   scr.appendChild(subHeader('Post', '#/feed'));
   let item = cachedItem(id);
   if (!item) {
-    const loading = el('div', 'spinner');
+    const loading = el('div'); loading.appendChild(skeletonPosts(1));
     scr.appendChild(loading);
     setScreen(scr, 'feed');
     try {
@@ -1383,6 +1460,7 @@ async function renderPostDetail(id) {
     loading.remove();
   }
   scr.appendChild(postCard(item, { detail: true, onDeleted: () => go('#/feed') }));
+  scr.appendChild(el('div', 'sect comments-sect', 'Comments'));
   scr.appendChild(commentsBlock(item));
   setScreen(scr, 'feed');
   markViewed(item);
@@ -1433,7 +1511,7 @@ function renderCreate() {
     ta.setAttribute('aria-label', 'Post text');
     ta.addEventListener('input', () => {
       counter.textContent = ta.value.length + ' / 280';
-      counter.classList.toggle('over', ta.value.length >= 280);
+      counter.classList.toggle('over', ta.value.length >= 260);
       postBtn.disabled = !ta.value.trim() && !imageFile;
     });
     composer.appendChild(ta);
@@ -1518,7 +1596,7 @@ function renderCreate() {
     captionWrap.appendChild(ta);
     const counterRow = el('div', 'audrow');
     const counter = el('span', 'charcount', '0 / 280');
-    ta.addEventListener('input', () => { counter.textContent = ta.value.length + ' / 280'; });
+    ta.addEventListener('input', () => { counter.textContent = ta.value.length + ' / 280'; counter.classList.toggle('over', ta.value.length >= 260); });
     counterRow.appendChild(counter);
     const previewBox = el('div');
     const fileInput = document.createElement('input');
@@ -1657,11 +1735,17 @@ function renderExplore(initialQ) {
   input.setAttribute('aria-label', 'Search');
   input.value = initialQ || '';
   searchBox.appendChild(input);
+  const clearBtn = btn('search-clear', null, () => {
+    input.value = ''; clearBtn.style.display = 'none'; lastQ = null; search(''); input.focus();
+  }, 'Clear search');
+  clearBtn.appendChild(iconEl('x'));
+  clearBtn.style.display = input.value ? '' : 'none';
+  searchBox.appendChild(clearBtn);
   scr.appendChild(searchBox);
   const chips = el('div', 'chips');
   scr.appendChild(chips);
   const results = el('div');
-  results.appendChild(el('div', 'spinner'));
+  results.appendChild(skeletonRows(4));
   scr.appendChild(results);
   setScreen(scr, 'explore');
 
@@ -1669,7 +1753,7 @@ function renderExplore(initialQ) {
   async function search(q) {
     if (q === lastQ) return;
     lastQ = q;
-    results.innerHTML = ''; results.appendChild(el('div', 'spinner'));
+    results.innerHTML = ''; results.appendChild(skeletonRows(4));
     try {
       const data = await api('/api/explore?q=' + encodeURIComponent(q));
       if (state.route !== 'explore') return;
@@ -1735,10 +1819,14 @@ function renderExplore(initialQ) {
       results.appendChild(emptyState('search',
         q ? 'No results' : 'Explore is quiet',
         q ? '"' + q + '" — no results. Try another search.'
-          : 'Trending posts and Shorts will appear here as people start posting.'));
+          : 'Trending posts and Shorts will appear here as people start posting.',
+        q ? 'Clear search' : 'Write a post',
+        q ? () => { input.value = ''; lastQ = null; search(''); }
+          : () => { state.createMode = 'post'; go('#/create'); }));
     }
   }
   input.addEventListener('input', () => {
+    clearBtn.style.display = input.value ? '' : 'none';
     clearTimeout(debounce);
     debounce = setTimeout(() => search(input.value.trim()), 350);
   });
@@ -1750,29 +1838,53 @@ async function renderNotifications() {
   const scr = screenEl('notifications');
   scr.appendChild(subHeader('Notifications', '#/feed'));
   const list = el('div');
-  list.appendChild(el('div', 'spinner'));
+  list.appendChild(skeletonRows(5));
   scr.appendChild(list);
   setScreen(scr, 'feed');
-  try {
-    const data = await api('/api/notifications');
-    if (state.route !== 'notifications') return;
-    const items = listOf(data);
+  let cursor = null, items = [], loadBtn = null;
+  function paint() {
     list.innerHTML = '';
     if (!items.length) {
       list.appendChild(emptyState('bell', 'No notifications yet',
-        'Likes, follows and comments will show up here.'));
-    } else {
-      items.forEach(n => list.appendChild(notifRow(n)));
+        'Likes, follows and comments will show up here.',
+        'Explore TelePop', () => go('#/explore')));
+      return;
     }
-    if (items.some(n => !(n.isRead ?? n.read))) {
-      api('/api/notifications/read', { method: 'POST', body: {} })
-        .then(() => { state.unreadNotifs = 0; }).catch(() => {});
-    } else state.unreadNotifs = 0;
-  } catch (err) {
-    if (state.route !== 'notifications') return;
-    list.innerHTML = '';
-    list.appendChild(errorState(err.message, renderNotifications));
+    items.forEach(n => list.appendChild(notifRow(n)));
+    if (cursor) {
+      loadBtn = btn('btn-ghost loadmore', 'Load more', () => load(false));
+      list.appendChild(loadBtn);
+    }
   }
+  async function load(first) {
+    if (!first && loadBtn) { loadBtn.disabled = true; loadBtn.textContent = 'Loading…'; }
+    try {
+      const data = await api('/api/notifications?limit=50' +
+        (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+      if (state.route !== 'notifications') return;
+      const page = listOf(data);
+      items = items.concat(page);
+      cursor = (data && data.nextCursor) || null;
+      paint();
+      /* Mark only the notifications actually shown as read, so older
+         pages keep their unread dot until the user loads them. */
+      const unreadIds = page.filter(n => !(n.isRead ?? n.read)).map(n => n.id);
+      if (unreadIds.length) {
+        api('/api/notifications/read', { method: 'POST', body: { ids: unreadIds } })
+          .then(() => refreshBadges()).catch(() => {});
+      } else if (first) state.unreadNotifs = 0;
+    } catch (err) {
+      if (state.route !== 'notifications') return;
+      if (first) {
+        list.innerHTML = '';
+        list.appendChild(errorState(err.message, renderNotifications));
+      } else {
+        toast(err.message, true);
+        if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = 'Load more'; }
+      }
+    }
+  }
+  load(true);
 }
 function notifRow(n) {
   const actor = normUser(n.actor || n.user || n.from);
@@ -1818,7 +1930,10 @@ function notifRow(n) {
 async function renderProfile(idOrUsername) {
   const own = !idOrUsername;
   const scr = screenEl('profile');
-  scr.appendChild(el('div', 'spinner'));
+  const profSkel = el('div');
+  const bannerSkel = el('div', 'shine banner-skel');
+  profSkel.append(bannerSkel, skeletonRows(2));
+  scr.appendChild(profSkel);
   setScreen(scr, own ? 'profile' : '');
   let data;
   try {
@@ -1837,6 +1952,8 @@ async function renderProfile(idOrUsername) {
   const mine = isMe(user);
   const posts = listOf(data, ['posts']).map(normItem).filter(Boolean);
   const shorts = listOf(data, ['shorts']).map(normItem).filter(Boolean);
+  let postsCursor = (data && data.postsNextCursor) || null;
+  let shortsCursor = (data && data.shortsNextCursor) || null;
   const pops = listOf(data, ['pops']);
   scr.innerHTML = '';
 
@@ -1948,7 +2065,7 @@ async function renderProfile(idOrUsername) {
   }
   const ptabs = el('nav', 'ptabs');
   const gridBox = el('div');
-  let activeTab = shorts.length ? 'shorts' : 'posts';
+  let activeTab = 'posts';
   const profileTabs = [['posts', 'Posts'], ['shorts', 'Shorts'], ['pops', 'Pops']];
   if (mine) profileTabs.push(['saved', 'Saved']);
   profileTabs.forEach(([key, label]) => {
@@ -1961,6 +2078,25 @@ async function renderProfile(idOrUsername) {
     ptabs.appendChild(b);
   });
   scr.append(ptabs, gridBox);
+  function loadMoreBtn(type) {
+    const b = btn('btn-ghost loadmore', type === 'post' ? 'Load more posts' : 'Load more Shorts', async () => {
+      b.disabled = true; b.textContent = 'Loading…';
+      try {
+        const cur = type === 'post' ? postsCursor : shortsCursor;
+        const d = await api('/api/users/' + encodeURIComponent(user.id) +
+          '/content?type=' + type + '&limit=30&cursor=' + encodeURIComponent(cur));
+        const more = listOf(d).map(normItem).filter(Boolean);
+        if (type === 'post') { posts.push(...more); postsCursor = (d && d.nextCursor) || null; }
+        else { shorts.push(...more); shortsCursor = (d && d.nextCursor) || null; }
+        paintGrid();
+      } catch (err) {
+        toast(err.message, true);
+        b.disabled = false;
+        b.textContent = type === 'post' ? 'Load more posts' : 'Load more Shorts';
+      }
+    });
+    return b;
+  }
   function paintGrid() {
     gridBox.innerHTML = '';
     if (activeTab === 'posts') {
@@ -1974,6 +2110,7 @@ async function renderProfile(idOrUsername) {
         hideFollow: true,
         onDeleted: () => renderProfile(idOrUsername)
       })));
+      if (postsCursor) gridBox.appendChild(loadMoreBtn('post'));
     } else if (activeTab === 'shorts') {
       if (!shorts.length) {
         gridBox.appendChild(emptyState('video', 'No Shorts yet',
@@ -1995,6 +2132,7 @@ async function renderProfile(idOrUsername) {
         grid.appendChild(g);
       });
       gridBox.appendChild(grid);
+      if (shortsCursor) gridBox.appendChild(loadMoreBtn('short'));
     } else {
       if (!pops.length) {
         gridBox.appendChild(emptyState('camera', 'No Pops yet',
@@ -2044,10 +2182,10 @@ async function renderPeople(userId, kind) {
   searchBox.appendChild(input);
   scr.appendChild(searchBox);
   const list = el('div');
-  list.appendChild(el('div', 'spinner'));
+  list.appendChild(skeletonRows(5));
   scr.appendChild(list);
   setScreen(scr, 'profile');
-  let people = [];
+  let people = [], cursor = null, loadBtn = null;
   function paint() {
     const q = input.value.trim().toLowerCase();
     list.innerHTML = '';
@@ -2060,18 +2198,35 @@ async function renderPeople(userId, kind) {
       return;
     }
     shown.forEach(u => list.appendChild(userRow(u)));
+    if (cursor && !q) {
+      loadBtn = btn('btn-ghost loadmore', 'Load more', () => load(false));
+      list.appendChild(loadBtn);
+    } else if (cursor && q) {
+      list.appendChild(el('p', 'list-note', 'Search covers the people loaded so far. Clear the search to load more.'));
+    }
   }
   input.addEventListener('input', paint);
-  try {
-    const data = await api('/api/users/' + encodeURIComponent(userId) + '/' + kind);
-    if (state.route !== 'people') return;
-    people = listOf(data, ['items', 'users']).map(x => normUser(x.user || x));
-    paint();
-  } catch (err) {
-    if (state.route !== 'people') return;
-    list.innerHTML = '';
-    list.appendChild(errorState(err.message, () => renderPeople(userId, kind)));
+  async function load(first) {
+    if (!first && loadBtn) { loadBtn.disabled = true; loadBtn.textContent = 'Loading…'; }
+    try {
+      const data = await api('/api/users/' + encodeURIComponent(userId) + '/' + kind +
+        '?limit=50' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+      if (state.route !== 'people') return;
+      people = people.concat(listOf(data, ['items', 'users']).map(x => normUser(x.user || x)));
+      cursor = (data && data.nextCursor) || null;
+      paint();
+    } catch (err) {
+      if (state.route !== 'people') return;
+      if (first) {
+        list.innerHTML = '';
+        list.appendChild(errorState(err.message, () => renderPeople(userId, kind)));
+      } else {
+        toast(err.message, true);
+        if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = 'Load more'; }
+      }
+    }
   }
+  load(true);
 }
 /* ---------- image cropper (photo circle / banner 3:1) ---------- */
 function openCropper(file, opts) {
@@ -2420,7 +2575,7 @@ function renderEditProfile() {
   usernameStatus.setAttribute('aria-live', 'polite');
   userIn.parentElement.appendChild(usernameStatus);
   const bioIn = mkField('Bio', me.bio, 160, '', true);
-  const row = el('div', 'btnrow');
+  const row = el('div', 'btnrow edit-actions');
   row.appendChild(btn('btn-ghost', 'Cancel', () => back('#/profile')));
   // 'current' | 'checking' | 'available' | 'taken' | 'invalid' | 'error'
   let usernameState = 'current';
@@ -2515,6 +2670,7 @@ function switchRow(icon, title, sub, isOn, onToggle) {
   const sw = btn('switch' + (isOn ? ' on' : ''), null, () => {
     const now = !sw.classList.contains('on');
     sw.classList.toggle('on', now);
+    sw.setAttribute('aria-checked', String(now));
     haptic('light');
     onToggle(now);
   }, title);
@@ -2591,10 +2747,10 @@ async function renderBlocked() {
   const scr = screenEl('blocked');
   scr.appendChild(subHeader('Blocked users', '#/settings'));
   const list = el('div');
-  list.appendChild(el('div', 'spinner'));
+  list.appendChild(skeletonRows(4));
   scr.appendChild(list);
   setScreen(scr, 'profile');
-  let people = [];
+  let people = [], cursor = null, loadBtn = null;
   function paint() {
     list.innerHTML = '';
     if (!people.length) {
@@ -2622,17 +2778,32 @@ async function renderBlocked() {
       row.append(main, ub);
       list.appendChild(row);
     });
+    if (cursor) {
+      loadBtn = btn('btn-ghost loadmore', 'Load more', () => load(false));
+      list.appendChild(loadBtn);
+    }
   }
-  try {
-    const data = await api('/api/me/blocked');
-    if (state.route !== 'blocked') return;
-    people = listOf(data, ['items', 'users']).map(x => normUser(x.user || x));
-    paint();
-  } catch (err) {
-    if (state.route !== 'blocked') return;
-    list.innerHTML = '';
-    list.appendChild(errorState(err.message, () => renderBlocked()));
+  async function load(first) {
+    if (!first && loadBtn) { loadBtn.disabled = true; loadBtn.textContent = 'Loading…'; }
+    try {
+      const data = await api('/api/me/blocked?limit=50' +
+        (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+      if (state.route !== 'blocked') return;
+      people = people.concat(listOf(data, ['items', 'users']).map(x => normUser(x.user || x)));
+      cursor = (data && data.nextCursor) || null;
+      paint();
+    } catch (err) {
+      if (state.route !== 'blocked') return;
+      if (first) {
+        list.innerHTML = '';
+        list.appendChild(errorState(err.message, () => renderBlocked()));
+      } else {
+        toast(err.message, true);
+        if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = 'Load more'; }
+      }
+    }
   }
+  load(true);
 }
 /* Saved posts and Shorts — only your own saves, newest save first. */
 async function renderSaved() {
@@ -2662,7 +2833,8 @@ async function renderSaved() {
       list.appendChild(emptyState('bookmark', 'No saved items yet',
         activeTab === 'short' ? 'Tap the bookmark on any Short and it will show up here.'
           : activeTab === 'post' ? 'Tap the bookmark on any post and it will show up here.'
-          : 'Tap the bookmark on any post or Short and it will show up here.'));
+          : 'Tap the bookmark on any post or Short and it will show up here.',
+        'Explore TelePop', () => go('#/explore')));
       return;
     }
     items.forEach(item => {
@@ -2676,9 +2848,7 @@ async function renderSaved() {
       list.appendChild(card);
     });
     if (cursor) {
-      loadBtn = btn('btn-ghost', 'Load more', () => load(false));
-      loadBtn.style.display = 'block';
-      loadBtn.style.margin = '16px auto';
+      loadBtn = btn('btn-ghost loadmore', 'Load more', () => load(false));
       list.appendChild(loadBtn);
     }
   }
@@ -2687,7 +2857,7 @@ async function renderSaved() {
       cursor = null;
       items = [];
       list.innerHTML = '';
-      list.appendChild(el('div', 'spinner'));
+      list.appendChild(skeletonPosts(2));
     } else if (loadBtn) {
       loadBtn.disabled = true;
       loadBtn.textContent = 'Loading…';
@@ -2714,7 +2884,10 @@ async function renderAnalytics() {
   const scr = screenEl('analytics');
   scr.appendChild(subHeader('Analytics', '#/settings'));
   const box = el('div', 'analytics');
-  box.appendChild(el('div', 'spinner'));
+  const heroSkel = el('div', 'shine analytics-hero-skel');
+  const gridSkel = el('div', 'analytics-grid');
+  for (let i = 0; i < 4; i++) gridSkel.appendChild(el('div', 'shine analytics-card-skel'));
+  box.append(heroSkel, gridSkel);
   scr.appendChild(box);
   setScreen(scr, 'profile');
   try {

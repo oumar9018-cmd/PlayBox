@@ -600,3 +600,136 @@ body.light .analytics-card{box-shadow:0 6px 18px rgba(18,50,80,.07)}
 .analytics-top{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
 .analytics-top .post{border-bottom:0}
 .analytics-note{color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;padding:18px 18px 0}
+
+/* ===== full polish pass (2026-12-25) ===== */
+:root{--muted:#9db4c6}
+body.light{--muted:#5b7286}
+.screen{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+#videos{padding-bottom:0}
+img{background:var(--pill)}
+.pphoto img,.bannerwrap img,.grid .g img,.mosaic .g img{background:transparent}
+/* one button rhythm everywhere */
+.btn-grad,.btn-ghost{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.pbtns .btn-grad,.pbtns .btn-ghost{min-height:40px}
+.follow,.following-btn{min-height:36px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.loadmore{min-height:44px;padding:10px 28px;border-radius:12px}
+.menuitem{min-height:52px}
+.setrow{min-height:64px}
+.tabs button,.ptabs button{min-height:47px}
+.nav button{min-height:48px}
+.hd .acts button{min-width:40px;min-height:40px;align-items:center;justify-content:center}
+.subhd .ic{min-width:40px;min-height:40px;align-items:center;justify-content:flex-start}
+.field input{min-height:50px}
+.searchbox{min-height:50px}
+.search-clear{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--bg2);color:var(--muted);flex:none}
+.search-clear svg{width:16px;height:16px}
+button:disabled{opacity:.5}
+.btn-grad:disabled{filter:saturate(.55)}
+/* tap feedback on every tappable surface */
+.row:active,.notif:active,.trend:active,.menuitem:active,.setrow:active{background:var(--pill)}
+.choice:active{transform:scale(.98)}
+.grid .g:active,.mosaic .g:active{opacity:.82}
+.tabs button:active,.ptabs button:active{opacity:.65}
+.phead .dots:active,.hd .acts button:active,.subhd .ic:active{opacity:.55}
+.vitem .rail .r:active .circ{transform:scale(.9)}
+.vitem .rail .circ{transition:transform .16s ease}
+.popview .pvhead button:active{opacity:.6}
+/* text never collides: names and meta ellipsize */
+.phead .un span:first-child,.phead .meta,.row .who .n span:first-child{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phead .meta{max-width:100%}
+.pname span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbio{word-break:break-word;white-space:pre-wrap}
+.puser{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Pops row: wider labels so usernames are not cut to nothing */
+.pop{width:76px}
+.popwrap{width:76px}
+.pop>span{font-size:11.5px}
+.poprow{gap:9px;scroll-padding-left:14px}
+/* post media: tall images stop before they push actions off screen */
+.pphoto img{max-height:min(520px,68dvh)}
+/* grids always exactly three columns */
+.grid,.mosaic{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid .g,.mosaic .g{width:100%;min-width:0}
+/* empty + error states sit comfortably on short screens */
+.empty{padding:52px 32px 36px}
+.empty .eic{width:76px;height:76px}
+.empty .btn-grad{min-width:180px;padding:12px 26px}
+.errbox{padding:52px 32px 40px}
+.errbox .btn-grad{min-width:160px;padding:12px 26px}
+.list-note{color:var(--muted);font-size:13px;text-align:center;padding:14px 24px;line-height:1.5}
+/* skeletons for list screens */
+.skel-row{border-bottom:1px solid var(--line);padding:13px 16px}
+.skel-row .sphoto{display:none}
+.banner-skel{height:128px;border-radius:0}
+.analytics-hero-skel{height:132px;border-radius:20px;margin-bottom:12px}
+.analytics-card-skel{height:92px;border-radius:16px}
+/* comments */
+.comments-sect{padding-top:18px}
+.composerbar{bottom:calc(84px + env(safe-area-inset-bottom));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.sheet .composerbar{bottom:0;padding-bottom:6px}
+.composerbar textarea{line-height:1.4}
+.sendbtn:disabled{opacity:.45;filter:saturate(.5)}
+.comment .body{min-width:0;word-break:break-word}
+.edit-count{text-align:right}
+/* Shorts: caption/rail/progress clear of the bottom nav */
+.vitem .cap{bottom:calc(104px + env(safe-area-inset-bottom))}
+.vitem .rail{bottom:calc(118px + env(safe-area-inset-bottom));gap:16px}
+.vitem .prog-track,.vitem .prog{bottom:calc(84px + env(safe-area-inset-bottom))}
+.vitem .cap p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vedited{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.75);background:rgba(8,15,22,.45);padding:3px 8px;border-radius:8px}
+.vtop{padding-top:calc(14px + env(safe-area-inset-top))}
+/* Pop viewer */
+.popview .pvbar{margin-top:calc(10px + env(safe-area-inset-top))}
+.popview .pvhead{padding:10px 14px}
+.popview .pvhead button{min-width:40px;min-height:40px;align-items:center;justify-content:center}
+.pvcaption{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:3;color:#fff;font-size:15px;line-height:1.45;text-align:center;text-shadow:0 1px 10px rgba(0,0,0,.8);pointer-events:none;word-break:break-word}
+/* toast above nav, never under it */
+.toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+/* settings rows: subtitle ellipsizes instead of squeezing the switch */
+.setrow .st{min-width:0}
+.setrow .st span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switch{min-width:50px}
+/* create */
+.choices{gap:10px}
+.choice{min-height:118px}
+.cbar button{min-width:42px;min-height:42px;align-items:center;justify-content:center}
+.charcount.over{color:#fb7185}
+body.light .charcount.over{color:#be123c}
+/* explore */
+.chips{scroll-padding-left:16px}
+.trend{min-height:64px}
+/* analytics cards: labels never wrap into the value */
+.analytics-card-head span{overflow:hidden;text-overflow:ellipsis}
+/* 360-390px phones */
+@media (max-width:400px){
+  .hd{gap:7px;padding:10px 12px 8px}
+  .hd .acts{gap:6px}
+  .brand .nm{font-size:18px}
+  .brand .sub{font-size:11.5px;white-space:nowrap}
+  .tabs button{font-size:14px;padding:11px 0 10px}
+  .ptabs button{font-size:14.5px}
+  .pbtns{gap:7px}
+  .pbtns .btn-grad,.pbtns .btn-ghost{padding:0 14px;font-size:14px}
+  .pstats{gap:17px}
+  .act{margin-right:9px;min-width:36px}
+  .views{padding:6px 9px;font-size:12px}
+  .post{padding:12px 12px 9px}
+  .choices{padding:6px 12px 14px}
+  .choice{padding:15px 12px}
+  .composer,.audrow,.cbar{padding-left:12px;padding-right:12px}
+  .analytics{padding:12px 12px 22px}
+  .analytics-card{padding:12px}
+  .analytics-card-value{font-size:24px}
+  .analytics-hero-value{font-size:38px}
+  .crophead .btn-ghost,.crophead .btn-grad{padding:0 14px}
+  .empty{padding:44px 24px 32px}
+  .row{padding:11px 12px}
+  .notif{padding:12px}
+  .comment{padding:11px 12px}
+  .replies{margin-left:38px}
+}
+/* Edit profile actions stay visible above the bottom nav while scrolling */
+.edit-actions{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);
+  padding:10px 0 4px;margin-top:6px}
