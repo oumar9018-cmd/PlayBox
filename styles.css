@@ -46,8 +46,8 @@ svg{width:22px;height:22px;flex:none}
 .ring img,.ring .my{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--bg)}
 .ring .my{display:flex;align-items:center;justify-content:center;background:var(--bg2);color:var(--blue)}
 .ring .my svg{width:24px;height:24px}
-.pop span{display:block;margin-top:5px;font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pop:first-child span{color:var(--text);font-weight:600}
+.pop>span{display:block;margin-top:5px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop.mine>span{color:var(--text);font-weight:600}
 /* post */
 .post{padding:13px 14px 10px;border-bottom:1px solid var(--line)}
 .phead{display:flex;align-items:center;gap:10px}
@@ -273,7 +273,7 @@ button:active,.chip:active,.follow:active,.btn-grad:active,.btn-ghost:active{tra
 .ptext{letter-spacing:-.1px}
 .phead .un{letter-spacing:-.2px}
 .pop{width:68px}
-.pop span{font-size:9.5px}
+.pop>span{font-size:11px}
 .tabs a{padding:12px 0 11px}
 .pphoto .swipe{background:rgba(10,18,26,.45);padding:2.5px 10px;border-radius:9px;backdrop-filter:blur(6px)}
 .pphoto .dots-ind{bottom:36px}
@@ -368,6 +368,14 @@ input,textarea,select{font:inherit;color:var(--text)}
 .pop{background:none;padding:0}
 .ring .my.avf{border:2.5px solid var(--bg)}
 .pop.viewed .ring{background:var(--line)}
+/* My Pop: photo + gradient ring when live, plain photo + big + badge when not */
+.popwrap{position:relative;width:68px;flex:none}
+.popwrap .pop{width:100%}
+.ring.none{background:none}
+.popadd{position:absolute;right:1px;top:37px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;border:2.5px solid var(--bg);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.popadd svg{width:13px;height:13px}
+.popadd.big{width:26px;height:26px;top:35px;right:0}
+.popadd.big svg{width:15px;height:15px}
 .loadmore{display:block;margin:18px auto;padding:10px 26px}
 .spinner{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--blue);animation:spin .8s linear infinite;margin:22px auto}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -380,7 +388,7 @@ body.light .toast{background:#12222f}
 .toast.err{background:#b91c3f}
 .offbar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#b45309;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:8px;z-index:210;display:none}
 .offbar.show{display:block}
-.sheetwrap{position:fixed;inset:0;background:rgba(4,10,16,.55);z-index:180;display:flex;align-items:flex-end;justify-content:center}
+.sheetwrap{position:fixed;inset:0;background:rgba(4,10,16,.55);z-index:195;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:86dvh;overflow-y:auto;animation:sheetUp .24s ease both}
 @keyframes sheetUp{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
 .sheet .grab{width:42px;height:4.5px;border-radius:3px;background:var(--line);margin:4px auto 14px}

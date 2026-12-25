@@ -440,13 +440,13 @@ function menuSheet(title, items) {
     });
   });
 }
-function confirmSheet(title, text, okLabel, onOk) {
+function confirmSheet(title, text, okLabel, onOk, onCancel) {
   openSheet(sheet => {
     sheet.appendChild(el('h3', null, title));
     const p = el('p', null, text); p.style.color = 'var(--muted)'; p.style.lineHeight = '1.55'; p.style.fontSize = '15px';
     sheet.appendChild(p);
     const row = el('div', 'btnrow');
-    row.appendChild(btn('btn-ghost', 'Cancel', closeSheet));
+    row.appendChild(btn('btn-ghost', 'Cancel', () => { closeSheet(); if (onCancel) onCancel(); }));
     const ok = btn('btn-grad', okLabel, async () => { ok.disabled = true; await onOk(); closeSheet(); });
     row.appendChild(ok);
     sheet.appendChild(row);
@@ -685,29 +685,49 @@ function setScreen(node, activeNav) {
 function screenEl(id) { const s = el('section', 'screen on'); if (id) s.id = id; return s; }
 
 /* ---------- Pops (stories) ---------- */
+function normPop(p, fallbackAuthor) {
+  const author = normUser(p.author || p.user || fallbackAuthor);
+  return {
+    id: p.id, author,
+    mediaUrl: p.mediaUrl || p.media_url || '', mediaType: p.mediaType || '',
+    createdAt: p.createdAt || '', viewed: !!(p.viewed || (p.viewer && p.viewer.viewed)),
+    isMine: !!p.isMine || isMe(author)
+  };
+}
+function addPop() { closePopViewer(); $('#popFile').click(); }
 async function loadPops(row) {
   row.innerHTML = '';
-  const my = btn('pop', null, () => $('#popFile').click(), 'Add your Pop');
-  const ring = el('div', 'ring');
-  const inner = el('div', 'my'); inner.appendChild(iconEl('plus'));
-  ring.appendChild(inner);
-  my.append(ring, el('span', null, 'My Pop'));
-  row.appendChild(my);
+  let mine = [], others = [], failed = false;
   try {
     const data = await api('/api/pops');
-    state.pops = listOf(data).map(p => ({
-      id: p.id, author: normUser(p.author || p.user),
-      mediaUrl: p.mediaUrl || p.media_url || '', mediaType: p.mediaType || '',
-      createdAt: p.createdAt || '', viewed: !!(p.viewed || (p.viewer && p.viewer.viewed))
-    }));
-    state.pops.forEach((pop, idx) => {
-      const b = btn('pop' + (pop.viewed ? ' viewed' : ''), null, () => openPopViewer(idx), 'View Pop');
-      const r = el('div', 'ring');
-      r.appendChild(avatar(pop.author, '', 52));
-      b.append(r, el('span', null, '@' + (pop.author.username || pop.author.displayName)));
-      row.appendChild(b);
-    });
-  } catch (err) {
+    const all = listOf(data).map(p => normPop(p));
+    mine = all.filter(p => p.isMine);
+    others = all.filter(p => !p.isMine)
+      .sort((x, y) => (x.viewed === y.viewed ? 0 : x.viewed ? 1 : -1));
+  } catch (err) { failed = true; }
+  /* Viewer walks my Pops first, then everyone else in row order. */
+  state.pops = mine.concat(others);
+  /* My Pop: my photo, gradient ring when a Pop is live, + badge to add more. */
+  const wrap = el('div', 'popwrap');
+  const my = btn('pop mine', null,
+    () => { if (mine.length) openPopViewer(0); else addPop(); },
+    mine.length ? 'View your Pop' : 'Add your Pop');
+  const ring = el('div', 'ring' + (mine.length ? '' : ' none'));
+  ring.appendChild(avatar(state.me || {}, 'my', 52));
+  my.append(ring, el('span', null, 'My Pop'));
+  const badge = btn('popadd' + (mine.length ? '' : ' big'), null, addPop, 'Add a Pop');
+  badge.appendChild(iconEl('plus'));
+  wrap.append(my, badge);
+  row.appendChild(wrap);
+  others.forEach((pop, i) => {
+    const b = btn('pop' + (pop.viewed ? ' viewed' : ''), null,
+      () => openPopViewer(mine.length + i), 'View Pop');
+    const r = el('div', 'ring');
+    r.appendChild(avatar(pop.author, '', 52));
+    b.append(r, el('span', null, '@' + (pop.author.username || pop.author.displayName)));
+    row.appendChild(b);
+  });
+  if (failed) {
     const note = el('span', null, 'Pops could not load');
     note.style.color = 'var(--muted)'; note.style.fontSize = '13px'; note.style.alignSelf = 'center';
     row.appendChild(note);
@@ -731,7 +751,25 @@ function openPopViewer(startIdx) {
     const n = el('div', 'n', '@' + (pop.author.username || pop.author.displayName));
     if (pop.createdAt) n.appendChild(el('span', null, timeAgo(pop.createdAt)));
     head.appendChild(n);
-    const close = btn(null, null, closePopViewer, 'Close'); close.appendChild(iconEl('x'));
+    if (pop.isMine) {
+      const add = btn(null, null, addPop, 'Add another Pop'); add.appendChild(iconEl('plus'));
+      const del = btn(null, null, () => {
+        clearTimeout(timer);
+        confirmSheet('Delete this Pop?', 'This Pop will be removed permanently. It cannot be undone.', 'Delete', async () => {
+          try {
+            await api('/api/pops/' + encodeURIComponent(pop.id), { method: 'DELETE' });
+            state.pops.splice(idx, 1);
+            state.popsDirty = true;
+            toast('Pop deleted'); haptic('success');
+            if (!state.pops.length) closePopViewer(true);
+            else { if (idx >= state.pops.length) idx = state.pops.length - 1; show(); }
+          } catch (err) { toast(err.message, true); haptic('error'); show(); }
+        }, () => show());
+      }, 'Delete Pop');
+      del.appendChild(iconEl('trash'));
+      head.append(add, del);
+    }
+    const close = btn(null, null, () => closePopViewer(true), 'Close'); close.appendChild(iconEl('x'));
     head.appendChild(close);
     mediaBox.innerHTML = '';
     const url = mediaUrl(pop.mediaUrl);
@@ -753,6 +791,7 @@ function openPopViewer(startIdx) {
     mediaBox.append(prev, nxt);
     if (!pop.viewed) {
       pop.viewed = true;
+      if (!pop.isMine) state.popsDirty = true;
       api('/api/pops/' + encodeURIComponent(pop.id) + '/view', { method: 'POST', body: {} }).catch(() => {});
     }
     timer = setTimeout(next, dur + 400);
@@ -762,13 +801,18 @@ function openPopViewer(startIdx) {
     void bar.offsetWidth;
     bar.style.transition = 'width ' + dur + 'ms linear'; bar.style.width = '100%';
   }
-  function next() { idx++; if (idx >= state.pops.length) closePopViewer(); else show(); }
+  function next() { idx++; if (idx >= state.pops.length) closePopViewer(true); else show(); }
   view._cleanup = () => clearTimeout(timer);
   show();
 }
-function closePopViewer() {
+function closePopViewer(refresh) {
   const v = $('#popview');
   if (v) { if (v._cleanup) v._cleanup(); v.remove(); }
+  if (refresh && state.popsDirty) {
+    state.popsDirty = false;
+    if (state.route === 'feed') { const row = $('.poprow'); if (row) loadPops(row); }
+    else if (state.route === 'profile' || state.route === 'user') route();
+  }
 }
 async function uploadPop(file) {
   if (!file) return;
@@ -780,6 +824,7 @@ async function uploadPop(file) {
     await api('/api/pops', { method: 'POST', form });
     toast('Pop posted'); haptic('success');
     if (state.route === 'feed') renderFeed();
+    else if (state.route === 'profile' || state.route === 'user') route();
   } catch (err) { toast(err.message, true); haptic('error'); }
 }
 
@@ -1991,11 +2036,7 @@ async function renderProfile(idOrUsername) {
       const grid = el('div', 'grid');
       pops.forEach((p, i) => {
         const g = btn('g', null, () => {
-          state.pops = pops.map(x => ({
-            id: x.id, author: normUser(x.author || user),
-            mediaUrl: x.mediaUrl || '', mediaType: x.mediaType || '',
-            createdAt: x.createdAt || '', viewed: true
-          }));
+          state.pops = pops.map(x => Object.assign(normPop(x, user), { viewed: true }));
           openPopViewer(i);
         }, 'View Pop');
         const url = mediaUrl(p.mediaUrl || '');
@@ -2742,6 +2783,6 @@ window.addEventListener('online', () => { paintOffline(); toast('Back online'); 
 window.addEventListener('offline', paintOffline);
 paintOffline();
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeSheet(); closePopViewer(); }
+  if (e.key === 'Escape') { closeSheet(); closePopViewer(true); }
 });
 boot();
