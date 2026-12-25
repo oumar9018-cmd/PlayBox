@@ -241,6 +241,7 @@ function normUser(u) {
     displayName: u.displayName || u.name || u.username || 'TelePop user',
     photoUrl: u.photoUrl || u.avatarUrl || u.photo_url || '',
     bannerUrl: u.bannerUrl || u.banner_url || '',
+    hasCustomPhoto: !!u.hasCustomPhoto,
     bio: u.bio || '',
     verified: !!u.verified,
     isFollowing: !!(u.isFollowing || u.following),
@@ -2050,6 +2051,93 @@ function renderEditProfile() {
     form.appendChild(f);
     return input;
   };
+  const photoField = el('div', 'field');
+  photoField.appendChild(el('label', null, 'Profile photo'));
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file';
+  photoInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
+  photoInput.className = 'sr-only';
+  const photoBtn = btn('photo-edit', null, () => photoInput.click(), 'Change profile photo');
+  const photoHint = el('div', 'hint', 'JPEG, PNG, WebP or GIF, up to 20 MB.');
+  const removePhoto = btn('banner-remove', 'Remove photo');
+  let photoObjectUrl = '';
+  function paintPhoto(url, hasCustom) {
+    photoBtn.innerHTML = '';
+    const resolved = mediaUrl(url);
+    if (resolved) {
+      const img = el('img'); img.src = resolved; img.alt = '';
+      img.addEventListener('error', () => { img.remove(); photoBtn.classList.add('empty'); });
+      photoBtn.appendChild(img);
+      photoBtn.classList.remove('empty');
+    } else {
+      photoBtn.classList.add('empty');
+      photoBtn.appendChild(el('span', 'photo-edit-initial',
+        ((me.displayName || me.username || '?').trim().charAt(0) || '?').toUpperCase()));
+    }
+    const overlay = el('span', 'photo-edit-label');
+    overlay.append(iconEl('camera'), el('span', null, resolved ? 'Change photo' : 'Add photo'));
+    photoBtn.appendChild(overlay);
+    removePhoto.style.display = hasCustom ? '' : 'none';
+  }
+  function refreshNavAvatar() {
+    const old = document.querySelector('.nav .navav');
+    if (old && state.me) old.replaceWith(avatar(state.me, 'navav', 26));
+  }
+  paintPhoto(me.photoUrl, me.hasCustomPhoto);
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { toast('This photo is over 20 MB.', true); return; }
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) {
+      toast('Photo must be JPEG, PNG, WebP or GIF.', true);
+      return;
+    }
+    if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
+    photoObjectUrl = URL.createObjectURL(file);
+    paintPhoto(photoObjectUrl, true);
+    photoBtn.disabled = true;
+    removePhoto.disabled = true;
+    try {
+      const formData = new FormData();
+      formData.append('photo', file);
+      const d = await api('/api/me/photo', { method: 'POST', form: formData });
+      state.me = normUser((d && (d.user || d)) || state.me);
+      me.photoUrl = state.me.photoUrl;
+      me.hasCustomPhoto = state.me.hasCustomPhoto;
+      paintPhoto(state.me.photoUrl, state.me.hasCustomPhoto);
+      refreshNavAvatar();
+      toast('Photo updated'); haptic('success');
+    } catch (err) {
+      paintPhoto(me.photoUrl, me.hasCustomPhoto);
+      toast(err.message, true); haptic('error');
+    } finally {
+      photoBtn.disabled = false;
+      removePhoto.disabled = false;
+      if (photoObjectUrl) { URL.revokeObjectURL(photoObjectUrl); photoObjectUrl = ''; }
+    }
+  });
+  removePhoto.addEventListener('click', async () => {
+    removePhoto.disabled = true;
+    photoBtn.disabled = true;
+    try {
+      const d = await api('/api/me/photo', { method: 'DELETE' });
+      state.me = normUser((d && (d.user || d)) || state.me);
+      me.photoUrl = state.me.photoUrl;
+      me.hasCustomPhoto = state.me.hasCustomPhoto;
+      paintPhoto(state.me.photoUrl, state.me.hasCustomPhoto);
+      refreshNavAvatar();
+      toast('Photo removed'); haptic('success');
+    } catch (err) {
+      toast(err.message, true); haptic('error');
+    } finally {
+      removePhoto.disabled = false;
+      photoBtn.disabled = false;
+    }
+  });
+  photoField.append(photoBtn, photoInput, photoHint, removePhoto);
+  form.appendChild(photoField);
+
   const bannerField = el('div', 'field');
   bannerField.appendChild(el('label', null, 'Profile banner'));
   const bannerInput = document.createElement('input');
