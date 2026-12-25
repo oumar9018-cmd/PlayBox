@@ -1,7 +1,7 @@
 // TelePop frontend config.
-// Deploy ke baad Worker ka URL yahan aayega, maslan:
+// The deployed Worker URL goes here, for example:
 //   window.TELEPOP_API_BASE = "https://telepop-api.<account>.workers.dev";
-// Khali "" ka matlab hai: API usi origin par hai jahan se app serve ho raha hai.
-// Local test ke liye override: ?api=http://127.0.0.1:8787
-// ya localStorage me "telepop_api_base" set karo. Koi token/password yahan nahi rakha jata.
+// An empty "" means the API is on the same origin that serves the app.
+// Local test override: ?api=http://127.0.0.1:8787
+// or set "telepop_api_base" in localStorage. No token or password is stored here.
 window.TELEPOP_API_BASE = "https://telepop-api.telepop.workers.dev";

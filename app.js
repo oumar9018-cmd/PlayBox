@@ -1,13 +1,13 @@
 'use strict';
 /* TelePop Phase 1 frontend — Telegram Mini App.
    Design lock: design/index.html (dark navy + white light).
-   Koi sample/fake data nahi: har count, post, user API se aata hai. */
+   No sample or fake data: every count, post and user comes from the API. */
 
 const $ = (s, r) => (r || document).querySelector(s);
 const app = $('#app');
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 
-/* ---------- icons (design wali ek line family, stroke 1.8) ---------- */
+/* ---------- icons (single line family from the design, stroke 1.8) ---------- */
 function ic(path, fill) {
   return '<svg viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') +
     '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
@@ -60,7 +60,7 @@ function iconEl(name) {
   return s;
 }
 
-/* ---------- DOM helpers (user text hamesha textContent se — XSS band) ---------- */
+/* ---------- DOM helpers (user text always via textContent — no XSS) ---------- */
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -74,7 +74,7 @@ function btn(cls, text, onClick, label) {
   if (onClick) b.addEventListener('click', onClick);
   return b;
 }
-/* Post text: hashtags neele, links sirf http/https. Baaki sab plain text node. */
+/* Post text: hashtags in blue, links only http/https. Everything else is a plain text node. */
 function richText(text) {
   const frag = document.createDocumentFragment();
   const parts = String(text || '').split(/(https?:\/\/[^\s]+|#[\p{L}\p{N}_]+|@[\w.]+)/gu);
@@ -178,7 +178,7 @@ function clockTime(ts) {
     return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
-/* Sirf http/https ya API-relative media URL chalega. javascript: waghera band. */
+/* Only http/https or API-relative media URLs are allowed. javascript: and similar are blocked. */
 function mediaUrl(u) {
   if (!u || typeof u !== 'string') return '';
   if (/^https?:\/\//i.test(u)) return u;
@@ -215,13 +215,13 @@ async function api(path, opts) {
   try {
     res = await fetch(API_BASE + path, { method: opts.method || 'GET', headers, body });
   } catch (e) {
-    throw new Error('Server se connection nahi ho raha. Thodi der baad phir try karo.');
+    throw new Error('Could not connect to the server. Please try again in a moment.');
   }
   let json = null;
   try { json = await res.json(); } catch (e) {}
   if (!json || json.ok !== true) {
     const m = json && json.error && json.error.message;
-    throw new Error(m || ('Request failed (' + res.status + '). Phir try karo.'));
+    throw new Error(m || ('Request failed (' + res.status + '). Please try again.'));
   }
   return json.data;
 }
@@ -231,7 +231,7 @@ function listOf(data, keys) {
   for (const k of (keys || ['items'])) if (Array.isArray(data[k])) return data[k];
   return [];
 }
-/* User / item shape ko ek jagah normalize karo, taaki har screen ek jaisi chale. */
+/* Normalize user / item shapes in one place so every screen behaves the same. */
 function normUser(u) {
   if (!u) return { id: '', username: '', displayName: 'TelePop user', photoUrl: '', verified: false, isFollowing: false };
   const c = u.counts || {};
@@ -340,7 +340,7 @@ function emptyState(icon, title, text, actionLabel, actionFn) {
 }
 function errorState(msg, retryFn) {
   const box = el('div', 'errbox');
-  box.append(el('h3', null, 'Kuch gadbad ho gayi'), el('p', null, msg || 'Phir try karo.'));
+  box.append(el('h3', null, 'Something went wrong'), el('p', null, msg || 'Please try again.'));
   if (retryFn) box.appendChild(btn('btn-grad', 'Retry', retryFn));
   return box;
 }
@@ -354,7 +354,7 @@ function subHeader(title, backTo, rightBtn) {
   if (rightBtn) hd.appendChild(rightBtn);
   return hd;
 }
-/* Bottom sheet — menu / confirm / report sab yahin se. */
+/* Bottom sheet — menu / confirm / report all come from here. */
 function openSheet(build) {
   closeSheet();
   const wrap = el('div', 'sheetwrap'); wrap.id = 'sheetwrap';
@@ -394,7 +394,7 @@ function reportSheet(targetType, targetId) {
   const reasons = ['Spam', 'Harassment or bullying', 'Hate speech', 'Violence', 'Sexual content', 'Misinformation', 'Other'];
   openSheet(sheet => {
     sheet.appendChild(el('h3', null, 'Report'));
-    const p = el('p', null, 'Wajah chuno. Report team tak jayegi, dusre user ko pata nahi chalega.');
+    const p = el('p', null, 'Choose a reason. Your report goes to the team and the other user will not be told.');
     p.style.color = 'var(--muted)'; p.style.fontSize = '14px'; p.style.marginBottom = '8px';
     sheet.appendChild(p);
     reasons.forEach(r => {
@@ -402,7 +402,7 @@ function reportSheet(targetType, targetId) {
         closeSheet();
         try {
           await api('/api/reports', { method: 'POST', body: { targetType, targetId, reason: r } });
-          toast('Report bhej di. Dhanyavaad.'); haptic('success');
+          toast('Report sent. Thank you.'); haptic('success');
         } catch (err) { toast(err.message, true); }
       });
       b.appendChild(iconEl('flag')); b.appendChild(el('span', null, r));
@@ -412,7 +412,7 @@ function reportSheet(targetType, targetId) {
 }
 async function shareItem(item) {
   const url = location.origin + location.pathname + '#/' + (item.type === 'short' ? 'videos' : 'post/' + item.id);
-  const text = (item.text || 'TelePop par dekho').slice(0, 140);
+  const text = (item.text || 'Check this out on TelePop').slice(0, 140);
   haptic('light');
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text));
@@ -421,10 +421,10 @@ async function shareItem(item) {
   if (navigator.share) {
     try { await navigator.share({ title: 'TelePop', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); toast('Link copy ho gaya'); }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
   catch (e) { toast(url); }
 }
-/* Like / save / repost toggle — pehle UI, fail ho to wapas. */
+/* Like / save / repost toggle — UI first, revert on failure. */
 async function toggleAction(item, kind, ui) {
   const key = kind === 'like' ? 'liked' : kind === 'save' ? 'saved' : 'reposted';
   const countKey = kind === 'like' ? 'likes' : kind === 'save' ? 'saves' : 'reposts';
@@ -457,32 +457,32 @@ function itemMenu(item, onDeleted) {
   const items = [
     { icon: 'link', label: 'Copy link', fn: async () => {
         const url = location.origin + location.pathname + '#/post/' + item.id;
-        try { await navigator.clipboard.writeText(url); toast('Link copy ho gaya'); } catch (e) { toast(url); }
+        try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast(url); }
       } },
     { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(item.author.username || item.author.id)) }
   ];
   if (isMe(item.author)) {
     items.push({ icon: 'trash', label: item.type === 'short' ? 'Delete Short' : 'Delete post', danger: true, fn: () =>
-      confirmSheet('Delete kar dein?', 'Ye hamesha ke liye hat jayega. Wapas nahi aayega.', 'Delete', async () => {
+      confirmSheet('Delete this?', 'This will be removed permanently. It cannot be undone.', 'Delete', async () => {
         try {
           await api(itemPath(item), { method: 'DELETE' });
-          toast('Delete ho gaya'); haptic('success');
+          toast('Deleted'); haptic('success');
           onDeleted && onDeleted();
         } catch (err) { toast(err.message, true); }
       }) });
   } else {
     items.push({ icon: 'flag', label: 'Report', fn: () => reportSheet(item.type, item.id) });
     items.push({ icon: 'block', label: 'Block @' + (item.author.username || ''), danger: true, fn: () =>
-      confirmSheet('Block kar dein?', 'Inke posts aur messages tumhe nahi dikhenge.', 'Block', async () => {
+      confirmSheet('Block this user?', 'Their posts and messages will no longer be visible to you.', 'Block', async () => {
         try {
           await api('/api/users/' + encodeURIComponent(item.author.id) + '/block', { method: 'POST', body: {} });
-          toast('Block ho gaya'); onDeleted && onDeleted();
+          toast('Blocked'); onDeleted && onDeleted();
         } catch (err) { toast(err.message, true); }
       }) });
   }
   menuSheet(null, items);
 }
-/* Design wala post card. */
+/* Post card from the design. */
 function postCard(item, opts) {
   opts = opts || {};
   const card = el('article', 'post');
@@ -630,7 +630,7 @@ async function loadPops(row) {
       row.appendChild(b);
     });
   } catch (err) {
-    const note = el('span', null, 'Pops load nahi hue');
+    const note = el('span', null, 'Pops could not load');
     note.style.color = 'var(--muted)'; note.style.fontSize = '13px'; note.style.alignSelf = 'center';
     row.appendChild(note);
   }
@@ -694,13 +694,13 @@ function closePopViewer() {
 }
 async function uploadPop(file) {
   if (!file) return;
-  if (file.size > 20 * 1024 * 1024) { toast('Pop 20 MB se bada hai. Chhoti file chuno.', true); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('This Pop is over 20 MB. Choose a smaller file.', true); return; }
   const form = new FormData();
   form.append('media', file);
-  toast('Pop upload ho raha hai…');
+  toast('Uploading your Pop…');
   try {
     await api('/api/pops', { method: 'POST', form });
-    toast('Pop lag gaya'); haptic('success');
+    toast('Pop posted'); haptic('success');
     if (state.route === 'feed') renderFeed();
   } catch (err) { toast(err.message, true); haptic('error'); }
 }
@@ -771,9 +771,9 @@ function paintFeed(list) {
   list.innerHTML = '';
   if (!state.feedItems.length) {
     const msgs = {
-      foryou: ['Your feed is quiet', 'Abhi yahan kuch nahi hai. Pehla Pop tum post karo, ya Explore se logon ko follow karo.'],
-      following: ['No posts from people you follow', 'Jinhe follow karoge, unke posts yahan aayenge. Explore se shuru karo.'],
-      trending: ['Nothing trending yet', 'Jaise hi posts par activity badhegi, trending yahan dikhega.']
+      foryou: ['Your feed is quiet', 'Nothing here yet — post the first Pop or follow people in Explore.'],
+      following: ['No posts from people you follow', 'Posts from people you follow will show up here. Start in Explore.'],
+      trending: ['Nothing trending yet', 'Trending posts will appear here as activity picks up.']
     };
     const m = msgs[state.feedTab] || msgs.foryou;
     list.appendChild(emptyState('compass', m[0], m[1], 'Find people to follow', () => go('#/explore')));
@@ -880,7 +880,7 @@ async function renderVideos() {
     feed.innerHTML = '';
     if (!items.length) {
       const box = emptyState('video', 'No Shorts yet',
-        mode === 'following' ? 'Jinhe follow karte ho, unke Shorts yahan aayenge.' : 'Pehla Short tum upload karo — Create se.',
+        mode === 'following' ? 'Shorts from people you follow will show up here.' : 'Upload the first Short from Create.',
         'Upload a Short', () => { state.createMode = 'short'; go('#/create'); });
       box.style.paddingTop = '34dvh';
       feed.appendChild(box);
@@ -1007,12 +1007,12 @@ function commentRow(item, c, onRemoved) {
   if (isMe(author)) {
     const cacts = el('div', 'cacts');
     cacts.appendChild(btn('danger', 'Delete', () =>
-      confirmSheet('Comment delete kar dein?', 'Ye comment hamesha ke liye hat jayega.', 'Delete', async () => {
+      confirmSheet('Delete this comment?', 'This comment will be removed permanently.', 'Delete', async () => {
         try {
           await api('/api/comments/' + encodeURIComponent(c.id), { method: 'DELETE' });
           item.counts.comments = Math.max(0, item.counts.comments - 1);
           row.remove(); onRemoved && onRemoved();
-          toast('Comment delete ho gaya');
+          toast('Comment deleted');
         } catch (err) { toast(err.message, true); }
       })));
     body.appendChild(cacts);
@@ -1065,7 +1065,7 @@ function commentsBlock(item) {
       const comments = listOf(data);
       list.innerHTML = '';
       if (!comments.length) {
-        list.appendChild(emptyState('comment', 'No comments yet', 'Pehla comment tum karo.'));
+        list.appendChild(emptyState('comment', 'No comments yet', 'Be the first to comment.'));
         return;
       }
       comments.forEach(c => list.appendChild(commentRow(item, c)));
@@ -1118,7 +1118,7 @@ async function renderPostDetail(id) {
     } catch (err) {
       if (state.route !== 'post') return;
       loading.remove();
-      scr.appendChild(errorState(err.message || 'Ye post load nahi ho paya.', () => renderPostDetail(id)));
+      scr.appendChild(errorState(err.message || 'This post could not load.', () => renderPostDetail(id)));
       return;
     }
     if (state.route !== 'post') return;
@@ -1184,7 +1184,7 @@ function renderCreate() {
     fileInput.addEventListener('change', () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
-      if (f.size > 20 * 1024 * 1024) { toast('Photo 20 MB se badi hai.', true); return; }
+      if (f.size > 20 * 1024 * 1024) { toast('This photo is over 20 MB.', true); return; }
       imageFile = f; clearPreview(); previewUrl = URL.createObjectURL(f);
       previewBox.innerHTML = '';
       const pv = el('div', 'preview');
@@ -1213,7 +1213,7 @@ function renderCreate() {
       if (imageFile) form.append('image', imageFile);
       try {
         await api('/api/posts', { method: 'POST', form });
-        toast('Post lag gaya'); haptic('success');
+        toast('Post published'); haptic('success');
         clearPreview();
         state.feedTab = 'foryou';
         go('#/feed');
@@ -1228,7 +1228,7 @@ function renderCreate() {
     const captionWrap = el('div', 'composer');
     captionWrap.appendChild(avatar(state.me, 'av', 44));
     const ta = document.createElement('textarea');
-    ta.maxLength = 280; ta.placeholder = 'Short ke baare me kuch likho…';
+    ta.maxLength = 280; ta.placeholder = 'Add a caption for your Short…';
     ta.setAttribute('aria-label', 'Short caption');
     ta.style.minHeight = '56px';
     captionWrap.appendChild(ta);
@@ -1246,7 +1246,7 @@ function renderCreate() {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
       if (f.size > 20 * 1024 * 1024) {
-        toast('Video 20 MB se bada hai (' + (f.size / 1048576).toFixed(1) + ' MB). Chhota video chuno.', true);
+        toast('This video is over 20 MB (' + (f.size / 1048576).toFixed(1) + ' MB). Choose a smaller video.', true);
         fileInput.value = ''; return;
       }
       clearPreview(); previewUrl = URL.createObjectURL(f);
@@ -1255,7 +1255,7 @@ function renderCreate() {
       probe.addEventListener('loadedmetadata', () => {
         const dur = probe.duration || 0;
         if (dur > 60.5) {
-          toast('Short 60 second se lamba hai (' + Math.round(dur) + ' sec). Trim karke lao.', true);
+          toast('This Short is longer than 60 seconds (' + Math.round(dur) + ' sec). Trim it and try again.', true);
           videoFile = null; videoMeta = null; clearPreview();
           previewBox.innerHTML = ''; uploadBox.style.display = '';
           submitBtn.disabled = true; fileInput.value = '';
@@ -1281,7 +1281,7 @@ function renderCreate() {
         uploadBox.style.display = 'none';
         submitBtn.disabled = false;
       });
-      probe.addEventListener('error', () => toast('Ye video file padhi nahi ja rahi. Dusri file try karo.', true));
+      probe.addEventListener('error', () => toast('This video file could not be read. Try another file.', true));
     });
     const bar = el('div', 'cbar');
     const sp = el('span', 'sp');
@@ -1300,7 +1300,7 @@ function renderCreate() {
       form.append('height', String(videoMeta.height));
       try {
         await api('/api/shorts', { method: 'POST', form });
-        toast('Short lag gaya'); haptic('success');
+        toast('Short published'); haptic('success');
         clearPreview();
         state.pendingVideos = null;
         go('#/videos');
@@ -1420,9 +1420,9 @@ function renderExplore(initialQ) {
     }
     if (!users.length && !posts.length && !shorts.length && !tags.length) {
       results.appendChild(emptyState('search',
-        q ? 'Kuch nahi mila' : 'Explore khali hai',
-        q ? '"' + q + '" ke liye koi result nahi. Dusra shabd try karo.'
-          : 'Jaise hi log post karenge, trending aur Shorts yahan dikhenge.'));
+        q ? 'No results' : 'Explore is quiet',
+        q ? '"' + q + '" — no results. Try another search.'
+          : 'Trending posts and Shorts will appear here as people start posting.'));
     }
   }
   input.addEventListener('input', () => {
@@ -1447,7 +1447,7 @@ async function renderNotifications() {
     list.innerHTML = '';
     if (!items.length) {
       list.appendChild(emptyState('bell', 'No notifications yet',
-        'Likes, follows aur comments ki khabar yahan aayegi.'));
+        'Likes, follows and comments will show up here.'));
     } else {
       items.forEach(n => list.appendChild(notifRow(n)));
     }
@@ -1525,8 +1525,8 @@ async function renderMessages() {
     const shown = convs.filter(c => !q ||
       (c.user.displayName + ' ' + c.user.username).toLowerCase().includes(q));
     if (!shown.length) {
-      list.appendChild(emptyState('msg', q ? 'Koi chat nahi mili' : 'No messages yet',
-        q ? 'Dusra naam try karo.' : 'Kisi ki profile se Message dabao, baat yahan shuru hogi.',
+      list.appendChild(emptyState('msg', q ? 'No chats found' : 'No messages yet',
+        q ? 'Try another name.' : 'Tap Message on a profile to start a conversation here.',
         q ? null : 'Find people', q ? null : () => go('#/explore')));
       return;
     }
@@ -1606,10 +1606,10 @@ async function renderChat(userId) {
       { icon: 'user', label: 'View profile', fn: () => go('#/user/' + encodeURIComponent(user.username || user.id)) },
       { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
       { icon: 'block', label: 'Block', danger: true, fn: () =>
-        confirmSheet('Block kar dein?', 'Inke posts aur messages tumhe nahi dikhenge.', 'Block', async () => {
+        confirmSheet('Block this user?', 'Their posts and messages will no longer be visible to you.', 'Block', async () => {
           try {
             await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
-            toast('Block ho gaya'); go('#/messages');
+            toast('Blocked'); go('#/messages');
           } catch (err) { toast(err.message, true); }
         }) }
     ]), 'More options');
@@ -1634,7 +1634,7 @@ async function renderChat(userId) {
     const items = listOf(data, ['items', 'messages']);
     msgs.innerHTML = '';
     if (!items.length) {
-      msgs.appendChild(emptyState('msg', 'Baat shuru karo', 'Pehla message bhejo — saamne wala yahin jawab dega.'));
+      msgs.appendChild(emptyState('msg', 'Start the conversation', 'Send the first message — replies will land right here.'));
     } else items.forEach(m => msgs.appendChild(bubble(m)));
     if (scroll !== false) msgs.scrollTop = msgs.scrollHeight;
   }
@@ -1721,13 +1721,13 @@ async function renderProfile(idOrUsername) {
     const menu = btn('btn-ghost', null, () => menuSheet(null, [
       { icon: 'flag', label: 'Report', fn: () => reportSheet('user', user.id) },
       { icon: 'block', label: user.isBlocked ? 'Unblock' : 'Block', danger: true, fn: () =>
-        confirmSheet(user.isBlocked ? 'Unblock kar dein?' : 'Block kar dein?',
-          user.isBlocked ? 'Inke posts phir dikhne lagenge.' : 'Inke posts aur messages tumhe nahi dikhenge.',
+        confirmSheet(user.isBlocked ? 'Unblock this user?' : 'Block this user?',
+          user.isBlocked ? 'Their posts will become visible to you again.' : 'Their posts and messages will no longer be visible to you.',
           user.isBlocked ? 'Unblock' : 'Block', async () => {
             try {
               const d = await api('/api/users/' + encodeURIComponent(user.id) + '/block', { method: 'POST', body: {} });
               user.isBlocked = d && typeof d.blocked === 'boolean' ? d.blocked : !user.isBlocked;
-              toast(user.isBlocked ? 'Block ho gaya' : 'Unblock ho gaya');
+              toast(user.isBlocked ? 'Blocked' : 'Unblocked');
               renderProfile(idOrUsername);
             } catch (err) { toast(err.message, true); }
           }) }
@@ -1778,7 +1778,7 @@ async function renderProfile(idOrUsername) {
     if (activeTab === 'posts') {
       if (!posts.length) {
         gridBox.appendChild(emptyState('comment', 'No posts yet',
-          mine ? 'Pehla post likho — feed me sabse upar aayega.' : 'Is user ne abhi tak koi post nahi kiya.',
+          mine ? 'Write your first post — it will appear at the top of the feed.' : 'This user has not posted anything yet.',
           mine ? 'Write a post' : null, mine ? () => { state.createMode = 'post'; go('#/create'); } : null));
         return;
       }
@@ -1789,7 +1789,7 @@ async function renderProfile(idOrUsername) {
     } else if (activeTab === 'shorts') {
       if (!shorts.length) {
         gridBox.appendChild(emptyState('video', 'No Shorts yet',
-          mine ? '60 second tak ka vertical video upload karo.' : 'Is user ne abhi tak koi Short nahi dala.',
+          mine ? 'Upload a vertical video up to 60 seconds.' : 'This user has not uploaded any Shorts yet.',
           mine ? 'Upload a Short' : null, mine ? () => { state.createMode = 'short'; go('#/create'); } : null));
         return;
       }
@@ -1813,7 +1813,7 @@ async function renderProfile(idOrUsername) {
     } else {
       if (!pops.length) {
         gridBox.appendChild(emptyState('camera', 'No Pops yet',
-          mine ? 'Feed ke upar My Pop se pehla Pop lagao.' : 'Is user ke Pops abhi nahi hain.'));
+          mine ? 'Post your first Pop from My Pop at the top of the feed.' : 'This user has no Pops yet.'));
         return;
       }
       const grid = el('div', 'grid');
@@ -1841,7 +1841,7 @@ async function renderProfile(idOrUsername) {
     }
   }
   paintGrid();
-  /* nav dobara lagao taaki apni DP fresh dikhe */
+  /* re-render nav so your own avatar stays fresh */
   const oldNav = scr.querySelector('.nav');
   if (oldNav) oldNav.remove();
   scr.appendChild(bottomNav(mine && own ? 'profile' : ''));
@@ -1875,8 +1875,8 @@ async function renderPeople(userId, kind) {
     const shown = people.filter(u => !q || (u.displayName + ' ' + u.username).toLowerCase().includes(q));
     if (!shown.length) {
       list.appendChild(emptyState('user',
-        q ? 'Koi nahi mila' : (kind === 'following' ? 'Not following anyone yet' : 'No followers yet'),
-        q ? 'Dusra naam try karo.' : 'Explore se logon ko dhoondo aur follow karo.',
+        q ? 'No one found' : (kind === 'following' ? 'Not following anyone yet' : 'No followers yet'),
+        q ? 'Try another name.' : 'Find people in Explore and follow them.',
         q ? null : 'Explore', q ? null : () => go('#/explore')));
       return;
     }
@@ -1914,7 +1914,7 @@ function renderEditProfile() {
     return input;
   };
   const nameIn = mkField('Display name', me.displayName, 50);
-  const userIn = mkField('Username', me.username, 32, 'Sirf letters, numbers aur underscore. Agar username taken hua to save nahi hoga.');
+  const userIn = mkField('Username', me.username, 32, 'Letters, numbers and underscores only. If the username is taken, it will not save.');
   const bioIn = mkField('Bio', me.bio, 160, '', true);
   const row = el('div', 'btnrow');
   row.appendChild(btn('btn-ghost', 'Cancel', () => back('#/profile')));
@@ -1922,7 +1922,7 @@ function renderEditProfile() {
     const displayName = nameIn.value.trim();
     const username = userIn.value.trim().replace(/^@/, '');
     const bio = bioIn.value.trim();
-    if (!displayName) { toast('Display name khali nahi ho sakta.', true); return; }
+    if (!displayName) { toast('Display name cannot be empty.', true); return; }
     if (username && !/^[A-Za-z0-9_]{3,32}$/.test(username)) {
       toast('Username 3–32 characters: letters, numbers, underscore.', true); return;
     }
@@ -1930,7 +1930,7 @@ function renderEditProfile() {
     try {
       const d = await api('/api/me', { method: 'PATCH', body: { displayName, username, bio } });
       state.me = normUser((d && (d.user || d)) || Object.assign({}, me, { displayName, username, bio }));
-      toast('Profile save ho gaya'); haptic('success');
+      toast('Profile saved'); haptic('success');
       go('#/profile');
     } catch (err) {
       toast(err.message, true);
@@ -1989,19 +1989,19 @@ function renderSettings() {
   scr.appendChild(switchRow('moon', 'Dark mode', 'Easy on the eyes, TelePop navy',
     !document.body.classList.contains('light'),
     on => { prefs.theme = on ? 'dark' : 'light'; savePrefs(); applyPrefs(); }));
-  scr.appendChild(switchRow('bell', 'Notifications', 'Likes, follows and mentions ka badge',
+  scr.appendChild(switchRow('bell', 'Notifications', 'Badges for likes, follows and mentions',
     prefs.notifications,
     on => { prefs.notifications = on; savePrefs(); }));
   scr.appendChild(el('div', 'sect', 'Preferences'));
-  scr.appendChild(switchRow('zap', 'Reduced motion', 'Animation kam, Shorts khud nahi chalenge',
+  scr.appendChild(switchRow('zap', 'Reduced motion', 'Less animation, Shorts will not autoplay',
     prefs.reducedMotion,
     on => { prefs.reducedMotion = on; savePrefs(); applyPrefs(); }));
-  scr.appendChild(switchRow('video', 'Data saver', 'Shorts pehle se load nahi honge, tap par chalenge',
+  scr.appendChild(switchRow('video', 'Data saver', 'Shorts load on tap instead of preloading',
     prefs.dataSaver,
     on => { prefs.dataSaver = on; savePrefs(); }));
-  scr.appendChild(linkRow('pencil', 'Edit profile', 'Naam, username aur bio badlo', () => go('#/edit')));
-  scr.appendChild(linkRow('shield', 'Privacy', 'Tumhara data kaise rakha jata hai', () => go('#/privacy')));
-  scr.appendChild(linkRow('info', 'About TelePop', 'Version aur TelePop kya hai', () => go('#/about')));
+  scr.appendChild(linkRow('pencil', 'Edit profile', 'Change your name, username and bio', () => go('#/edit')));
+  scr.appendChild(linkRow('shield', 'Privacy', 'How your data is handled', () => go('#/privacy')));
+  scr.appendChild(linkRow('info', 'About TelePop', 'Version and what TelePop is', () => go('#/about')));
   if (tg && tg.close) {
     scr.appendChild(linkRow('x', 'Close TelePop', '@' + (me.username || ''), () => tg.close(), true));
   }
@@ -2014,16 +2014,16 @@ function renderAbout(kind) {
   const box = el('div', 'abouttxt');
   const add = (h, p) => { if (h) box.appendChild(el('h3', null, h)); box.appendChild(el('p', null, p)); };
   if (kind === 'privacy') {
-    add('', 'TelePop tumhare Telegram account se chalta hai. Alag password nahi banta, aur tumhara Telegram password TelePop ko kabhi nahi milta.');
-    add('Kya save hota hai', 'Tumhara naam, username, profile photo, aur jo posts, Shorts, Pops, comments aur messages tum TelePop par bhejte ho — bas wahi jo app chalane ke liye chahiye.');
-    add('Kya nahi hota', 'Tumhara data becha nahi jata. Dusre users ko sirf wahi dikhta hai jo tum public post karte ho. Messages sirf tumhe aur saamne wale ko dikhte hain.');
-    add('Control tumhare haath me', 'Apna post, Short ya comment kabhi bhi delete kar sakte ho. Kisi ko bhi block ya report kar sakte ho — report dusre user ko nahi dikhti.');
-    add('Sawal ho to', 'Report wala raasta har post aur profile par hai. Wahi sabse tez tareeka hai team tak baat pahunchane ka.');
+    add('', 'TelePop runs on your Telegram account. There is no separate password, and TelePop never receives your Telegram password.');
+    add('What is stored', 'Your name, username, profile photo, and the posts, Shorts, Pops, comments and messages you send on TelePop — only what is needed to run the app.');
+    add('What never happens', 'Your data is never sold. Other users only see what you post publicly. Messages are visible only to you and the other person.');
+    add('You stay in control', 'You can delete your post, Short or comment at any time. You can block or report anyone — reports are never shown to the other user.');
+    add('Questions', 'Every post and profile has a report option. That is the fastest way to reach the team.');
   } else {
-    add('', 'TelePop Telegram ke andar ka social feed hai — posts, Shorts, Pops, followers aur messages, bina Telegram chhode.');
-    add('Kaise chalta hai', 'For You, Following aur Trending tabs me feed milta hai. Videos tab me full-screen Shorts. Pops din bhar ke chhote pal hain jo feed ke upar dikhte hain.');
-    add('Niyam seedhe hain', 'Apna asal content dalo. Spam, gaali-galoch, dhokha aur dusron ka content apna keh kar dalna mana hai. Aisi cheez report karo — team dekhegi.');
-    add('Version', 'TelePop Phase 1. Kuch gadbad dikhe to post ya profile ke menu se report kar do.');
+    add('', 'TelePop is the social feed inside Telegram — posts, Shorts, Pops, followers and messages, without leaving Telegram.');
+    add('How it works', 'The For You, Following and Trending tabs hold your feed. The Videos tab is full-screen Shorts. Pops are small moments from the day, shown at the top of the feed.');
+    add('Simple rules', 'Post your own real content. Spam, abuse, scams and passing off content from other people as your own are not allowed. Report anything like that — the team will review it.');
+    add('Version', 'TelePop Phase 1. If something looks wrong, report it from the post or profile menu.');
   }
   scr.appendChild(box);
   setScreen(scr, 'profile');
@@ -2156,8 +2156,8 @@ async function boot() {
   state.initData = resolveInitData();
   if (!state.initData) {
     showGate('Open in Telegram',
-      'TelePop Telegram ke andar chalta hai. Telegram me TelePop bot kholo aur wahan se app launch karo — tumhara account khud jud jayega, password nahi lagega.',
-      'Phir try karo', () => location.reload());
+      'TelePop runs inside Telegram. Open the TelePop bot in Telegram and launch the app from there — your account connects automatically, no password needed.',
+      'Try again', () => location.reload());
     return;
   }
   try {
@@ -2168,7 +2168,7 @@ async function boot() {
       state.me = normUser((meData && (meData.user || meData)) || null);
     }
   } catch (err) {
-    showGate('Connection nahi ho paya', err.message, 'Retry', boot);
+    showGate('Could not connect', err.message, 'Retry', boot);
     return;
   }
   window.addEventListener('hashchange', route);
@@ -2184,7 +2184,7 @@ $('#popFile').addEventListener('change', e => {
   uploadPop(f);
 });
 function paintOffline() { $('#offbar').classList.toggle('show', !navigator.onLine); }
-window.addEventListener('online', () => { paintOffline(); toast('Wapas online ho'); });
+window.addEventListener('online', () => { paintOffline(); toast('Back online'); });
 window.addEventListener('offline', paintOffline);
 paintOffline();
 document.addEventListener('keydown', e => {
