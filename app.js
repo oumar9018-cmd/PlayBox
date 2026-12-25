@@ -31,6 +31,7 @@ const I = {
   shorts: ic('<rect x="6" y="3" width="12" height="18" rx="3.5"/><path d="M10.2 9.2l4.6 2.8-4.6 2.8z" fill="currentColor" stroke="none"/>'),
   shortsf: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="telepop-shorts-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#29b6f6"/><stop offset=".55" stop-color="#7c4dff"/><stop offset="1" stop-color="#e040fb"/></linearGradient></defs><rect x="6" y="3" width="12" height="18" rx="3.5" fill="url(#telepop-shorts-grad)"/><path d="M10.2 9.2l4.6 2.8-4.6 2.8z" fill="#fff"/></svg>',
   bell: ic('<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>'),
+  send: ic('<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'),
   plus: ic('<path d="M12 5v14M5 12h14"/>'),
   play: ic('<path d="M7 4.5v15l13-7.5z"/>', true),
   pause: ic('<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/>', true),
@@ -255,6 +256,7 @@ function normUser(u) {
     hasCustomPhoto: !!u.hasCustomPhoto,
     bio: u.bio || '',
     verified: !!u.verified,
+    notifyBot: u.notifyBot == null ? true : !!u.notifyBot,
     isFollowing: !!(u.isFollowing || u.following),
     isBlocked: !!(u.isBlocked || u.blocked),
     counts: {
@@ -645,7 +647,11 @@ function postCard(item, opts) {
   const cBtn = btn('act', null, () => opts.detail ? focusCommentBox() : openItem(item), 'Comments');
   const rBtn = btn('act', null, () => { haptic('light'); toggleAction(item, 'repost', paint); }, 'Repost');
   const sBtn = btn('act', null, () => shareItem(item), 'Share');
-  const saveBtn = btn('act', null, () => { haptic('light'); toggleAction(item, 'save', paint); }, 'Save');
+  const saveBtn = btn('act', null, async () => {
+    haptic('light');
+    await toggleAction(item, 'save', paint);
+    if (!item.viewer.saved && opts.onUnsave) opts.onUnsave(item);
+  }, 'Save');
   saveBtn.style.marginRight = '0';
   function paint() {
     likeBtn.className = 'act' + (item.viewer.liked ? ' liked' : '');
@@ -1775,7 +1781,7 @@ function notifRow(n) {
   const verbs = {
     like: 'liked your ' + thing + '.', comment: 'commented on your ' + thing + '.',
     follow: 'started following you.', repost: 'reposted your ' + thing + '.',
-    reply: 'replied to your comment.'
+    reply: 'replied to your comment.', mention: 'mentioned you.'
   };
   const row = btn('notif' + ((n.isRead ?? n.read) ? '' : ' unread'), null, () => {
     if (targetType === 'post' && targetId) go('#/post/' + encodeURIComponent(targetId));
@@ -1942,8 +1948,11 @@ async function renderProfile(idOrUsername) {
   const ptabs = el('nav', 'ptabs');
   const gridBox = el('div');
   let activeTab = shorts.length ? 'shorts' : 'posts';
-  [['posts', 'Posts'], ['shorts', 'Shorts'], ['pops', 'Pops']].forEach(([key, label]) => {
+  const profileTabs = [['posts', 'Posts'], ['shorts', 'Shorts'], ['pops', 'Pops']];
+  if (mine) profileTabs.push(['saved', 'Saved']);
+  profileTabs.forEach(([key, label]) => {
     const b = btn(key === activeTab ? 'on' : '', label, () => {
+      if (key === 'saved') { go('#/saved'); return; }
       activeTab = key;
       ptabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
       paintGrid();
@@ -2545,6 +2554,19 @@ function renderSettings() {
   scr.appendChild(switchRow('bell', 'Notifications', 'Badges for likes, follows and mentions',
     prefs.notifications,
     on => { prefs.notifications = on; savePrefs(); }));
+  scr.appendChild(switchRow('send', 'Bot notifications', 'Telegram message for likes, comments and follows',
+    me.notifyBot,
+    async on => {
+      try {
+        const d = await api('/api/me', { method: 'PATCH', body: { notifyBot: on } });
+        if (state.me) state.me.notifyBot = on;
+        if (d && d.user) state.me = normUser(d.user);
+        toast(on ? 'Bot notifications on' : 'Bot notifications off');
+      } catch (err) {
+        toast(err.message, true);
+        renderSettings();
+      }
+    }));
   scr.appendChild(el('div', 'sect', 'Preferences'));
   scr.appendChild(switchRow('zap', 'Reduced motion', 'Less animation, Shorts will not autoplay',
     prefs.reducedMotion,
@@ -2552,6 +2574,7 @@ function renderSettings() {
   scr.appendChild(switchRow('video', 'Data saver', 'Shorts load on tap instead of preloading',
     prefs.dataSaver,
     on => { prefs.dataSaver = on; savePrefs(); }));
+  scr.appendChild(linkRow('bookmark', 'Saved items', 'Posts and Shorts you bookmarked', () => go('#/saved')));
   scr.appendChild(linkRow('pencil', 'Edit profile', 'Change your name, username and bio', () => go('#/edit')));
   scr.appendChild(linkRow('block', 'Blocked users', 'People you have blocked', () => go('#/blocked')));
   scr.appendChild(linkRow('shield', 'Privacy', 'How your data is handled', () => go('#/privacy')));
@@ -2608,6 +2631,81 @@ async function renderBlocked() {
     list.innerHTML = '';
     list.appendChild(errorState(err.message, () => renderBlocked()));
   }
+}
+/* Saved posts and Shorts — only your own saves, newest save first. */
+async function renderSaved() {
+  const scr = screenEl('saved');
+  scr.appendChild(subHeader('Saved', '#/profile'));
+  const tabs = el('nav', 'ptabs');
+  const list = el('div');
+  let activeTab = 'all';
+  let cursor = null;
+  let items = [];
+  let loadBtn = null;
+  [['all', 'All'], ['post', 'Posts'], ['short', 'Shorts']].forEach(([key, label]) => {
+    const b = btn(key === activeTab ? 'on' : '', label, () => {
+      if (activeTab === key) return;
+      activeTab = key;
+      tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      load(true);
+    });
+    tabs.appendChild(b);
+  });
+  scr.append(tabs, list);
+  setScreen(scr, 'profile');
+
+  function paint() {
+    list.innerHTML = '';
+    if (!items.length) {
+      list.appendChild(emptyState('bookmark', 'No saved items yet',
+        activeTab === 'short' ? 'Tap the bookmark on any Short and it will show up here.'
+          : activeTab === 'post' ? 'Tap the bookmark on any post and it will show up here.'
+          : 'Tap the bookmark on any post or Short and it will show up here.'));
+      return;
+    }
+    items.forEach(item => {
+      const card = postCard(item, {
+        onUnsave: () => {
+          items = items.filter(x => !(x.id === item.id && x.type === item.type));
+          toast('Removed from saved');
+          paint();
+        }
+      });
+      list.appendChild(card);
+    });
+    if (cursor) {
+      loadBtn = btn('btn-ghost', 'Load more', () => load(false));
+      loadBtn.style.display = 'block';
+      loadBtn.style.margin = '16px auto';
+      list.appendChild(loadBtn);
+    }
+  }
+  async function load(reset) {
+    if (reset) {
+      cursor = null;
+      items = [];
+      list.innerHTML = '';
+      list.appendChild(el('div', 'spinner'));
+    } else if (loadBtn) {
+      loadBtn.disabled = true;
+      loadBtn.textContent = 'Loading…';
+    }
+    try {
+      const qs = new URLSearchParams();
+      if (activeTab !== 'all') qs.set('type', activeTab);
+      if (cursor) qs.set('cursor', cursor);
+      const data = await api('/api/me/saved' + (qs.toString() ? '?' + qs.toString() : ''));
+      if (state.route !== 'saved') return;
+      items = items.concat(listOf(data).map(normItem).filter(Boolean));
+      cursor = (data && data.nextCursor) || null;
+      paint();
+    } catch (err) {
+      if (state.route !== 'saved') return;
+      list.innerHTML = '';
+      list.appendChild(errorState(err.message, () => load(true)));
+    }
+  }
+  load(true);
 }
 function renderAbout(kind) {
   const scr = screenEl('about');
@@ -2673,6 +2771,7 @@ function route() {
     case 'notifications': renderNotifications(); break;
     case 'settings': renderSettings(); break;
     case 'blocked': renderBlocked(); break;
+    case 'saved': renderSaved(); break;
     case 'edit': renderEditProfile(); break;
     case 'about': renderAbout('about'); break;
     case 'privacy': renderAbout('privacy'); break;
