@@ -62,7 +62,7 @@ body.light .follow{border-color:#c4dcee}
 .ptext{font-size:15px;line-height:1.42;margin:9px 0 11px}
 .ptext .tag{color:var(--blue)}
 .pphoto{position:relative;border-radius:15px;overflow:hidden}
-.pphoto img{width:100%;height:218px}
+.pphoto img{width:100%;height:auto;max-height:520px;object-fit:cover}
 .pphoto .dots-ind{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
 .pphoto .dots-ind i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45)}
 .pphoto .dots-ind i.on{background:#fff}
@@ -188,6 +188,13 @@ body.light .follow{border-color:#c4dcee}
 .comment .lk{color:var(--muted);text-align:center}
 .comment .lk svg{width:17px;height:17px}
 .comment .lk b{display:block;font-size:11.5px;font-weight:500}
+.replies{margin-left:47px;border-left:2px solid var(--line)}
+.replies .comment{padding-left:12px}
+.replies .comment .av{width:30px;height:30px}
+.replybar{display:none;align-items:center;gap:8px;padding:8px 16px;color:var(--muted);font-size:13px;background:var(--pill)}
+.replybar.on{display:flex}
+.replybar b{color:var(--text)}
+.replybar button{margin-left:auto;color:var(--blue);font-weight:700;font-size:13px;padding:2px 0}
 /* explore */
 .searchbox{margin:4px 16px 14px;background:var(--pill);border-radius:13px;display:flex;align-items:center;gap:10px;padding:12px 14px;color:var(--muted);font-size:15px}
 .searchbox svg{width:19px;height:19px}
@@ -352,7 +359,7 @@ input,textarea,select{font:inherit;color:var(--text)}
 .act.saved svg{fill:currentColor}
 .phead .dots{background:none;padding:8px}
 .pphoto video{width:100%;max-height:440px;display:block;background:#000}
-.pphoto img{height:auto;max-height:440px;min-height:120px}
+.pphoto img{height:auto;max-height:520px}
 .ptext{white-space:pre-wrap;word-break:break-word}
 .ptext a{color:var(--blue)}
 .scard{background:var(--pill);text-align:left;padding:0}
@@ -492,5 +499,5 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 @media (prefers-reduced-motion:reduce){.vfeed{scroll-snap-type:y proximity}}
 /* 390px fit fixes (screenshot check) */
 .act{margin-right:16px;min-width:38px}
-.pphoto img{height:248px}
+.pphoto img{height:auto;max-height:520px}
 .pphoto video{max-height:360px}

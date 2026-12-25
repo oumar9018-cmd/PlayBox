@@ -992,7 +992,7 @@ function observeVideos(feed) {
 }
 
 /* ---------- Comments ---------- */
-function commentRow(item, c, onRemoved) {
+function commentRow(item, c, onRemoved, onReply) {
   const author = normUser(c.author || c.user);
   const row = el('div', 'comment');
   const avBtn = btn(null, null, () => { closeSheet(); go('#/user/' + encodeURIComponent(author.username || author.id)); }, 'Profile');
@@ -1004,8 +1004,9 @@ function commentRow(item, c, onRemoved) {
   if (c.createdAt) head.appendChild(el('span', 't', timeAgo(c.createdAt)));
   const txt = el('div'); txt.appendChild(richText(c.text || ''));
   body.append(head, txt);
+  const cacts = el('div', 'cacts');
+  if (onReply) cacts.appendChild(btn(null, 'Reply', () => onReply(c, author)));
   if (isMe(author)) {
-    const cacts = el('div', 'cacts');
     cacts.appendChild(btn('danger', 'Delete', () =>
       confirmSheet('Delete this comment?', 'This comment will be removed permanently.', 'Delete', async () => {
         try {
@@ -1015,8 +1016,8 @@ function commentRow(item, c, onRemoved) {
           toast('Comment deleted');
         } catch (err) { toast(err.message, true); }
       })));
-    body.appendChild(cacts);
   }
+  if (cacts.childNodes.length) body.appendChild(cacts);
   const likeBtn = btn('lk' + (c.viewer && c.viewer.liked ? ' on' : ''), null, async () => {
     haptic('light');
     const was = !!(c.viewer && c.viewer.liked);
@@ -1050,6 +1051,10 @@ function commentsBlock(item) {
   const wrap = el('div');
   const list = el('div');
   list.appendChild(el('div', 'spinner'));
+  const replyBar = el('div', 'replybar');
+  const replyLabel = el('span');
+  const replyCancel = btn(null, 'Cancel', () => setReply(null));
+  replyBar.append(replyLabel, replyCancel);
   const bar = el('div', 'composerbar');
   const ta = document.createElement('textarea');
   ta.id = 'commentText'; ta.rows = 1; ta.maxLength = 500;
@@ -1058,7 +1063,34 @@ function commentsBlock(item) {
   const send = btn('sendbtn', null, submit, 'Post comment');
   send.appendChild(iconEl('share'));
   bar.append(avatar(state.me, '', 38), ta, send);
-  wrap.append(list, bar);
+  wrap.append(list, replyBar, bar);
+  let replyTo = null; // { rootId, username }
+  function setReply(target) {
+    replyTo = target;
+    if (target) {
+      replyLabel.innerHTML = '';
+      replyLabel.append(document.createTextNode('Replying to '), el('b', null, '@' + target.username));
+      replyBar.classList.add('on');
+      ta.placeholder = 'Add a reply…';
+      const mention = '@' + target.username + ' ';
+      if (!ta.value.startsWith(mention)) ta.value = mention + ta.value.replace(/^@\S+\s*/, '');
+      ta.focus();
+    } else {
+      replyBar.classList.remove('on');
+      ta.placeholder = 'Add a comment…';
+    }
+  }
+  function onReply(c, author) {
+    setReply({ rootId: c.parentId || c.id, username: author.username || author.displayName || '' });
+  }
+  function threadEl(c, replies) {
+    const thread = el('div', 'thread');
+    thread.dataset.cid = c.id;
+    const box = el('div', 'replies');
+    (replies || []).forEach(r => box.appendChild(commentRow(item, r, null, onReply)));
+    thread.append(commentRow(item, c, () => { thread.remove(); load(); }, onReply), box);
+    return thread;
+  }
   async function load() {
     try {
       const data = await api(itemPath(item) + '/comments');
@@ -1068,7 +1100,17 @@ function commentsBlock(item) {
         list.appendChild(emptyState('comment', 'No comments yet', 'Be the first to comment.'));
         return;
       }
-      comments.forEach(c => list.appendChild(commentRow(item, c)));
+      const byId = new Map(comments.map(c => [String(c.id), c]));
+      const repliesOf = new Map();
+      const roots = [];
+      comments.forEach(c => {
+        const pid = c.parentId != null ? String(c.parentId) : null;
+        if (pid && byId.has(pid)) {
+          if (!repliesOf.has(pid)) repliesOf.set(pid, []);
+          repliesOf.get(pid).push(c);
+        } else roots.push(c);
+      });
+      roots.forEach(c => list.appendChild(threadEl(c, repliesOf.get(String(c.id)))));
     } catch (err) {
       list.innerHTML = '';
       list.appendChild(errorState(err.message, load));
@@ -1079,15 +1121,23 @@ function commentsBlock(item) {
     if (!text) return;
     send.disabled = true;
     try {
-      const d = await api(itemPath(item) + '/comments', { method: 'POST', body: { text } });
+      const body = { text };
+      if (replyTo) body.parent_id = replyTo.rootId;
+      const d = await api(itemPath(item) + '/comments', { method: 'POST', body });
       ta.value = '';
       item.counts.comments += 1;
       cacheItem(item);
       const empty = list.querySelector('.empty');
       if (empty) empty.remove();
       const c = (d && (d.comment || d)) || {};
-      if (c.id != null) list.appendChild(commentRow(item, c));
-      else load();
+      if (c.id != null && c.parentId) {
+        const thread = list.querySelector('.thread[data-cid="' + CSS.escape(String(c.parentId)) + '"] .replies');
+        if (thread) thread.appendChild(commentRow(item, c, null, onReply));
+        else load();
+      } else if (c.id != null) {
+        list.appendChild(threadEl(c, []));
+      } else load();
+      setReply(null);
       haptic('success');
     } catch (err) { toast(err.message, true); }
     send.disabled = false;
@@ -1469,7 +1519,7 @@ function notifRow(n) {
   const verbs = {
     like: 'liked your ' + thing + '.', comment: 'commented on your ' + thing + '.',
     follow: 'started following you.', repost: 'reposted your ' + thing + '.',
-    message: 'sent you a message.'
+    message: 'sent you a message.', reply: 'replied to your comment.'
   };
   const row = btn('notif' + ((n.isRead ?? n.read) ? '' : ' unread'), null, () => {
     if (targetType === 'post' && targetId) go('#/post/' + encodeURIComponent(targetId));
